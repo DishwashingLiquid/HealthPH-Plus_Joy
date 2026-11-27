@@ -18,8 +18,10 @@ import MultiSelect from "../../components/MultiSelect";
 import { ToolbarSearch } from "../../components/ToolbarControls";
 import EmptyState from "../../components/admin/EmptyState";
 import Modal from "../../components/admin/Modal";
-
-import { getRequestErrorMessage } from "../../utils/apiErrorHelpers";
+import {
+  getRequestErrorMessage,
+  getRequestFormErrors,
+} from "../../utils/apiErrorHelpers";
 import { showToast } from "../../utils/notificationHelpers";
 import {
   formatPhDateTime,
@@ -1360,44 +1362,18 @@ const UserAccountModal = ({
 
     const response = await createUser(payload);
 
-    if (!response) {
-      showToast({
-        iconName: "Error",
-        color: "destructive",
-        message: "Failed to create user",
-      });
-      
-      setIsLoading(false);
-      return;
-    }
+    if (!response || "error" in response) {
+      const { fieldErrors, message } = getRequestFormErrors(
+        response?.error,
+        Object.keys(formErrors),
+        "Failed to create user.",
+      );
 
-    if ("error" in response) {
-      const detail = response.error?.data?.detail;
-
-      if (Array.isArray(detail)) {
-        detail.forEach(({ field, error }) => {
-          if (field in formData) {
-            setFormErrors((errors) => ({
-              ...errors,
-              [field]: error,
-            }));
-          }
-
-          if (field == "error") {
-            setError(error);
-          }
-
-          if (field == "snackbar") {
-            showToast({
-              iconName: "Error",
-              color: "destructive",
-              message: error,
-            });
-          }
-        });
-      } else {
-        setError(detail || "Failed to create user.");
-      }
+      setFormErrors((current) => ({
+        ...current,
+        ...fieldErrors,
+      }));
+      setError(message);
 
       setIsLoading(false);
       return;

@@ -9,6 +9,11 @@ import FieldGroup from "../components/FieldGroup";
 import Input from "../components/Input";
 import { useSendContactUsMutation } from "../features/api/miscSlice";
 
+import {
+  getRequestErrorMessage,
+  getRequestFormErrors,
+} from "../utils/apiErrorHelpers";
+
 const ContactUs = ({ embedded = false }) => {
   const Heading = embedded ? "h2" : "h1";
   const contactDetails = [
@@ -60,46 +65,41 @@ const ContactUs = ({ embedded = false }) => {
 
   const [sendMessage] = useSendContactUsMutation();
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const handleSubmit = async (event) => {
+    event.preventDefault();
     setError("");
 
-    if (!checkError()) {
-      // if (true) {
-      setIsLoading(true);
+    if (checkError()) return;
+
+    const failureMessage = "Failed to send message. Please try again later.";
+
+    setIsLoading(true);
+
+    try {
       const response = await sendMessage(formData);
 
-      if (!response) {
-        setError("Failed to send message. Please try again later.");
-        setIsLoading(false);
+      if (!response || "error" in response) {
+        const { fieldErrors, message } = getRequestFormErrors(
+          response?.error,
+          Object.keys(formErrors),
+          failureMessage,
+        );
+
+        setFormErrors((current) => ({
+          ...current,
+          ...fieldErrors,
+        }));
+        setError(message);
         return;
       }
 
-      if ("error" in response) {
-        const { detail } = response["error"]["data"];
-
-        detail.map(({ field, error }, i) => {
-          if (field in formData) {
-            setFormErrors((formErrors) => ({
-              ...formErrors,
-              [field]: error,
-            }));
-          }
-
-          if (field == "error") {
-            setError(error);
-          }
-        });
-
-        setIsLoading(false);
-        return;
-      }
-
-      setIsLoading(false);
-      setError("");
       setIsMessageSent(true);
-    }
-  };
+      } catch (failure) {
+        setError(getRequestErrorMessage(failure, failureMessage));
+      } finally {
+        setIsLoading(false);
+      }
+    };
 
   const checkError = () => {
     let flag = false;

@@ -23,7 +23,10 @@ import CustomSelect from "../CustomSelect";
 import Regions from "../../assets/data/regions.json";
 import MultiSelect from "../MultiSelect";
 import { showToast } from "../../utils/notificationHelpers";
-import { getRequestErrorMessage } from "../../utils/apiErrorHelpers";
+import {
+  getRequestErrorMessage,
+  getRequestFormErrors,
+} from "../../utils/apiErrorHelpers";
 
 const UsersTable = ({
   users = [],
@@ -260,61 +263,23 @@ const UsersTable = ({
 
     const response = await updateUser(payload);
 
-    if (!response) {
-      showToast({
-        iconName: "Error",
-        color: "destructive",
-        message: "Failed to update user.",
-      });
-      setIsModalLoading(false);
-      return;
-    }
+    if (!response || "error" in response) {
+      const { fieldErrors, message } = getRequestFormErrors(
+        response?.error,
+        Object.keys(emptyUpdateModalErrors),
+        "Failed to update user.",
+      );
 
-    if ("error" in response) {
-      const detail = response.error?.data?.detail;
-      const fieldErrors = {};
-      const generalErrors = [];
+      setUpdateModalErrors((current) => ({
+        ...current,
+        ...fieldErrors,
+      }));
 
-      if (Array.isArray(detail)) {
-        for (const item of detail) {
-          if (
-            item &&
-            Object.hasOwn(emptyUpdateModalErrors, item.field) &&
-            typeof item.error === "string" &&
-            item.error.trim()
-          ) {
-            fieldErrors[item.field] = item.error;
-          } else {
-            generalErrors.push(item);
-          }
-        }
-      }
-
-      const hasFieldErrors = Object.keys(fieldErrors).length > 0;
-
-      if(hasFieldErrors) {
-        setUpdateModalErrors((current) => ({
-          ...current,
-          ...fieldErrors,
-        }));
-      }
-
-      if (
-        !Array.isArray(detail) ||
-        generalErrors.length > 0 ||
-        !hasFieldErrors
-      ) {
-        const generalError = Array.isArray(detail)
-          ? { data: { detail: generalErrors } }
-          : response.error;
-
+      if (message) {
         showToast({
           iconName: "Error",
           color: "destructive",
-          message: getRequestErrorMessage(
-            generalError,
-            "Failed to update user.",
-          ),
+          message,
         });
       }
 
