@@ -25,6 +25,7 @@ export const accountActivityApi = baseAPI.injectEndpoints({
         url: "/activity-logs",
         method: "POST",
         body: data,
+        timeout: 10000,
       }),
       invalidatesTags: ["AccountActivity", "AccountAnalytics"],
     }),

@@ -1,22 +1,19 @@
-import { Link, NavLink, useNavigate } from "react-router-dom";
-import Divider from "../Divider";
+import { NavLink, useNavigate } from "react-router-dom";
 import Icon from "../Icon";
 import { useEffect, useRef, useState } from "react";
 import HamburgerMenu from "../HamburgerMenu";
 import { useDispatch, useSelector } from "react-redux";
-import Cookies from "js-cookie";
 import { deauthenticateUser } from "../../features/auth/authSlice";
 import { useCreateAccountActivityMutation } from "../../features/api/accountActivitySlice";
+import { baseAPI } from "../../features/api/_baseAPI";
+import { clearSessionStorage } from "../../utils/authSession";
 import Modal from "./Modal";
-import useDeviceDetect from "../../hooks/useDeviceDetect";
 
 const Navbar = () => {
   const user = useSelector((state) => state.auth.user);
 
   const isSystemAdmin =
     user && (user.user_type === "SUPERADMIN" || user.role_label === "Admin");
-
-  const { isPWA } = useDeviceDetect();
 
   const [isMenuActive, setIsMenuActive] = useState(false);
 
@@ -30,7 +27,29 @@ const Navbar = () => {
 
   const [modalActive, setModalActive] = useState(false);
 
-  const [log_activity] = useCreateAccountActivityMutation();
+  const [logActivity, { isLoading: isSigningOut }] =
+    useCreateAccountActivityMutation();
+
+  const handleSignOut = async () => {
+    if (isSigningOut) return;
+
+    try {
+      if (isSystemAdmin) {
+        await logActivity({
+          user_id: user.id,
+          entry: "Logout",
+          module: "Log Out",
+        });
+      }
+    } catch {
+      // activity logging must not prevent signing out
+    }
+
+    clearSessionStorage();
+    dispatch(deauthenticateUser());
+    dispatch(baseAPI.util.resetApiState());
+    navigate("/", { replace: true });
+  };
 
   const handleOpenMenu = () => {
     setIsMenuActive(!isMenuActive);
@@ -53,7 +72,7 @@ const Navbar = () => {
     };
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [dMenu]);
+  }, [acctDropdownActive]);
 
   return (
     <nav className="admin-navbar bg-white border-b-[2px] border-[#E5E5E5] h-[68px] flex-shrink-0  px-[20px] py-[16px]">
@@ -201,29 +220,13 @@ const Navbar = () => {
 
       {modalActive && (
         <Modal
-          onConfirm={async () => {
-            const logged_user = user;
-
-            dispatch(deauthenticateUser());
-            Cookies.remove("token");
-            localStorage.removeItem("auth");
-            navigate("/", { replace: true });
-
-            if (
-              logged_user.user_type === "SUPERADMIN" ||
-              logged_user.role_label === "Admin"
-            ) {
-              await log_activity({
-                user_id: user.id,
-                entry: "Logout",
-                module: "Log Out",
-              });
-            }
-          }}
+          onConfirm={handleSignOut}
           onConfirmLabel="Sign Out"
+          onLoading={isSigningOut}
+          onLoadingLabel="Signing out..."
           onCancel={() => setModalActive(false)}
           heading="Are you sure you want to sign out?"
-          content="You may be required to sign in again to HealthPH."
+          content="You may be required to sign in again to HealthPH+."
           color="destructive"
         />
       )}
