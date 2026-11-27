@@ -21,6 +21,7 @@ import { buildRecentAlerts } from "./recentAlerts";
 import { hasDiseaseWatchFeedAccess, hasSavedAlertSettings } from "./alertAutomation";
 
 import { getRequestErrorMessage } from "../../../utils/apiErrorHelpers";
+import useUrlTab from "../../../hooks/useUrlTab";
 
 const TABS = [
   { id: "recent-alerts", label: "Recent Alerts" },
@@ -100,7 +101,11 @@ const renderTopMetricCards = () => (
 );
 
 export default function DiseaseWatchFeed() {
-  const [activeTab, setActiveTab] = useState("recent-alerts");
+  const [activeTab, setActiveTab] = useUrlTab(
+    "tab",
+    TABS.map(({ id }) => id),
+    "recent-alerts",
+  );
   const [selectedRegions, setSelectedRegions] = useState([]);
   const [isSendAlertOpen, setIsSendAlertOpen] = useState(false);
   const [evaluationFeedback, setEvaluationFeedback] = useState(null);

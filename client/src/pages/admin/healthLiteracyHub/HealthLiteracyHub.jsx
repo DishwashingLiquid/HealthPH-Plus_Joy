@@ -1,4 +1,4 @@
-import { useState } from "react";
+import useUrlTab from "../../../hooks/useUrlTab";
 import Icon from "../../../components/Icon";
 import AnalyticsTab from "./AnalyticsTab";
 import ArticlesTab from "./ArticlesTab";
@@ -14,7 +14,11 @@ const TABS = [
 ];
 
 const HealthLiteracyHub = () => {
-  const [activeTab, setActiveTab] = useState("Articles");
+  const [activeTab, setActiveTab] = useUrlTab(
+    "tab",
+    TABS.map(({ id }) => id),
+    "Articles",
+  );
   const ActiveTabComponent =
     TABS.find((tab) => tab.id === activeTab)?.Component ?? ArticlesTab;
 

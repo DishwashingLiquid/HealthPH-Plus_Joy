@@ -24,6 +24,7 @@ import MobileSurveys, {
 } from "./MobileSurveys";
 
 import { getRequestErrorMessage } from "../../../utils/apiErrorHelpers";
+import useUrlTab from "../../../hooks/useUrlTab";
 
 import RegionalAnalysis from "./RegionalAnalysis";
 import { DASHBOARD_REGIONS as REGIONS } from "../dashboardRegions";
@@ -78,7 +79,11 @@ const SURVEY_REFRESH_OPTIONS = {
 };
 
 export default function SentimentPulseTool() {
-  const [activeTab, setActiveTab] = useState("sentiment-trends");
+  const [activeTab, setActiveTab] = useUrlTab(
+    "tab",
+    SENTIMENT_PULSE_TABS.map(({ id }) => id),
+    "sentiment-trends",
+  );
   const [selectedRegions, setSelectedRegions] = useState([]);
   const [showEmptyRegions, setShowEmptyRegions] = useState(false);
   const [timeRange, setTimeRange] = useState("last-30-days");
