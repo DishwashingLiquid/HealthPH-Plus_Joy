@@ -1,9 +1,4 @@
 import PropTypes from "prop-types";
-import {
-  getTrendIndicator,
-  formatPercentage,
-  formatNumber,
-} from "../../../assets/data/sentimentMockData";
 import { formatShare, surveyCardSentiment, reportingScope, formatCount } from "./sentimentContract";
 
 import {
@@ -12,13 +7,34 @@ import {
   parsePhDate,
 } from "../../../utils/dateTimeHelpers";
 
-export default function StaticContainers({ summary, isLoading, isError, sentimentReport, isSentimentLoading, isSentimentError }) {
+const getResponseTrend = (percentage) => {
+  if (!Number.isFinite(percentage)) {
+    return { arrow: "", color: "text-gray-500" };
+  }
+
+  if (percentage > 0) {
+    return { arrow: "↑", color: "text-green-600" };
+  }
+
+  if (percentage < 0) {
+    return { arrow: "↓", color: "text-red-600" };
+  }
+
+  return { arrow: "→", color: "text-gray-500" };
+};
+
+const formatResponseChange = (value) =>
+  Number.isFinite(value)
+    ? `${Math.abs(value).toFixed(1)}%`
+    : "Unavailable";
+
+export default function SurveySummaryCards({ summary, isLoading, isError, sentimentReport, isSentimentLoading, isSentimentError }) {
   const unavailable = isLoading ? "Loading..." : "Unavailable";
   const assessment = surveyCardSentiment(sentimentReport);
   const sentimentLabel = ({ "Not configured": "Not available", "No eligible feedback": "No answers to analyze",
     "Not processed": "No results yet" })[assessment.label] || assessment.label;
   const scope = sentimentReport && !isSentimentError ? reportingScope(sentimentReport) : "Sentiment Trends date, region, and survey filters";
-  const trendResponses = getTrendIndicator(summary?.responseChangePercent ?? 0);
+  const trendResponses = getResponseTrend(summary?.responseChangePercent);
 
   const monthLabel = (month) => {
     const date = parsePhDate(`${month}-01`);
@@ -64,7 +80,7 @@ export default function StaticContainers({ summary, isLoading, isError, sentimen
         <div className="flex items-end justify-between">
           <div>
             <p className="text-[32px] font-semibold leading-none text-gray-800">
-              {summary ? formatNumber(summary.surveyResponses) : unavailable}
+              {summary ? formatCount(summary.surveyResponses) : unavailable}
             </p>
             <p className="mt-[4px] text-xs text-gray-500">
               {summary ? `Published surveys: ${monthLabel(summary.currentPublicationMonth)}` : "Published surveys"}
@@ -76,10 +92,10 @@ export default function StaticContainers({ summary, isLoading, isError, sentimen
                 ? summary.surveyResponses === 0
                   ? "No responses yet"
                   : "No comparison yet"
-                : `${trendResponses.arrow} ${formatPercentage(summary.responseChangePercent)}%`)}
+                : `${trendResponses.arrow} ${formatResponseChange(summary.responseChangePercent)}`)}
             </p>
             <p className="text-xs text-gray-500">
-              {summary && `vs ${monthLabel(summary.previousPublicationMonth)} · ${formatNumber(summary.previousMonthResponses)} responses`}
+              {summary && `vs ${monthLabel(summary.previousPublicationMonth)} · ${formatCount(summary.previousMonthResponses)} responses`}
             </p>
           </div>
         </div>
@@ -104,7 +120,7 @@ export default function StaticContainers({ summary, isLoading, isError, sentimen
         </p>
         {summary?.unknownRegionResponses > 0 && (
           <p className="mt-[4px] text-xs text-gray-500">
-            {formatNumber(summary.unknownRegionResponses)} responses · region unknown
+            {formatCount(summary.unknownRegionResponses)} responses · region unknown
           </p>
         )}
       </div>
@@ -137,7 +153,7 @@ export default function StaticContainers({ summary, isLoading, isError, sentimen
   );
 }
 
-StaticContainers.propTypes = {
+SurveySummaryCards.propTypes = {
   sentimentReport: PropTypes.object,
   isSentimentLoading: PropTypes.bool,
   isSentimentError: PropTypes.bool,

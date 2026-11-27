@@ -4,10 +4,7 @@ import { Model } from "survey-core";
 import { Survey } from "survey-react-ui";
 import "survey-core/survey-core.css";
 import ModalWithBody from "../../../components/admin/ModalWithBody";
-import {
-  formatNumber,
-  sentimentColors,
-} from "../../../assets/data/sentimentMockData";
+import { formatCount } from "./sentimentContract";
 import {
   useEndSentimentPulseSurveyMutation,
   useFetchSentimentPulseSurveyResultsQuery,
@@ -184,13 +181,6 @@ export const validateDraft = (draft) => {
   return "";
 };
 
-const SENTIMENT_ROWS = [
-  { key: "concerned", label: "Concerned" },
-  { key: "proactive", label: "Proactive" },
-  { key: "misinformed", label: "Misinformed" },
-  { key: "neutral", label: "Neutral" },
-];
-
 const QUESTION_TYPE_LABELS = {
   multipleChoice: "Multiple Choice",
   rating: "Rating Scale",
@@ -208,12 +198,12 @@ const statusStyles = {
 
 const formatPercent = (value) => `${Number(value || 0).toFixed(0)}%`;
 
-const SummaryTile = ({ label, value, helper, color }) => (
+const SummaryTile = ({ label, value, helper }) => (
   <div className="rounded-lg border border-gray-200 bg-white p-4">
     <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
       {label}
     </p>
-    <p className="mt-2 text-2xl font-bold text-gray-900" style={{ color }}>
+    <p className="mt-2 text-2xl font-bold text-gray-900">
       {value}
     </p>
     {helper && <p className="mt-1 text-xs font-medium text-gray-500">{helper}</p>}
@@ -236,9 +226,6 @@ function MobileSurveyResultsModal({ surveyId, onClose }) {
   const responses = Number(survey?.responses || 0);
   const target = Number(survey?.target || 0);
   const completion = target > 0 ? Math.min((responses / target) * 100, 100) : 0;
-  const dominantSentiment = survey?.dominantSentiment || "Neutral";
-  const dominantColor = sentimentColors[dominantSentiment] || "#9CA3AF";
-  const sentimentBreakdown = survey?.sentimentBreakdown || {};
   const errorMessage = getRequestErrorMessage(
     error,
     "Unable to load survey results. Please try again.",
@@ -292,54 +279,22 @@ function MobileSurveyResultsModal({ surveyId, onClose }) {
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
               <SummaryTile
                 label="Total Responses"
-                value={formatNumber(responses)}
+                value={formatCount(responses)}
               />
               <SummaryTile
                 label="Target Responses"
-                value={formatNumber(target)}
+                value={formatCount(target)}
               />
               <SummaryTile
                 label="Completion"
                 value={formatPercent(completion)}
-                helper={`${formatNumber(responses)} of ${formatNumber(target)}`}
+                helper={`${formatCount(responses)} of ${formatCount(target)}`}
               />
-              <SummaryTile
-                label="Dominant Sentiment"
-                value={dominantSentiment}
-                helper={formatPercent(
-                  sentimentBreakdown[dominantSentiment.toLowerCase()]
-                )}
-                color={dominantColor}
-              />
-            </div>
-
-            <div className="rounded-lg border border-gray-200 bg-white p-4">
-              <h4 className="text-[16px] font-semibold text-gray-800">
-                Sentiment
-              </h4>
-              <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
-                {SENTIMENT_ROWS.map((sentiment) => {
-                  const value = Number(sentimentBreakdown[sentiment.key] || 0);
-                  const color = sentimentColors[sentiment.label] || "#9CA3AF";
-
-                  return (
-                    <div key={sentiment.key}>
-                      <div className="mb-1 flex items-center justify-between gap-3 text-xs font-semibold text-gray-700">
-                        <span>{sentiment.label}</span>
-                        <span>{formatPercent(value)}</span>
-                      </div>
-                      <div className="h-2.5 overflow-hidden rounded-full bg-gray-100">
-                        <div
-                          className="h-full rounded-full"
-                          style={{
-                            width: `${Math.min(value, 100)}%`,
-                            backgroundColor: color,
-                          }}
-                        ></div>
-                      </div>
-                    </div>
-                  );
-                })}
+              <div className="flex items-center justify-center rounded-lg border border-gray-200 bg-white p-4">
+                <SurveySentiment
+                  surveyId={surveyId}
+                  ended={survey.status === "Ended"}
+                />
               </div>
             </div>
 
@@ -367,7 +322,7 @@ function MobileSurveyResultsModal({ surveyId, onClose }) {
                         {QUESTION_TYPE_LABELS[question.type] || "Question"}
                       </span>
                       <p className="mt-1 text-xs font-medium text-gray-500">
-                        {formatNumber(question.answeredResponses || 0)} answered
+                        {formatCount(question.answeredResponses || 0)} answered
                       </p>
                     </div>
                   </div>
@@ -395,7 +350,7 @@ function MobileSurveyResultsModal({ surveyId, onClose }) {
                             {row.label}
                           </td>
                           <td className="px-4 py-3 text-right text-gray-700">
-                            {formatNumber(Number(row.count || 0))}
+                            {formatCount(Number(row.count || 0))}
                           </td>
                           <td className="px-4 py-3 text-right font-semibold text-gray-900">
                             {formatPercent(row.percentage)}
@@ -1094,7 +1049,7 @@ export default function MobileSurveys({
           const responseDifferenceLabel =
             responseDifference === 0
               ? "On target"
-              : `${formatNumber(Math.abs(responseDifference))} ${
+              : `${formatCount(Math.abs(responseDifference))} ${
                   responseDifference > 0 ? "over" : "short"
                 }`;
           const scheduledAtLabel = formatSurveyDate(survey.scheduledAt);
@@ -1154,13 +1109,13 @@ export default function MobileSurveys({
                         <span>
                           Responses:{" "}
                           <span className="font-semibold text-gray-700">
-                            {formatNumber(responses)}
+                            {formatCount(responses)}
                           </span>
                         </span>
                         <span>
                           Target:{" "}
                           <span className="font-semibold text-gray-700">
-                            {formatNumber(target)}
+                            {formatCount(target)}
                           </span>
                         </span>
                       </div>

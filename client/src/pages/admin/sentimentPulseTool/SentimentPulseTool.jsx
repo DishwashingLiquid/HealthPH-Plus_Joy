@@ -29,7 +29,7 @@ import RegionalAnalysis, { REGIONS } from "./RegionalAnalysis";
 import SentimentPulseFilters from "./SentimentPulseFilters";
 import SentimentTrends from "./SentimentTrends";
 import SentimentTrendsToolbar from "./SentimentTrendsToolbar";
-import StaticContainers from "./StaticContainers";
+import SurveySummaryCards from "./SurveySummaryCards";
 import {
   exportSentimentPulseCsv,
   showSentimentPulsePdfExportNotice,
@@ -666,7 +666,7 @@ export default function SentimentPulseTool() {
         </div>
       </div>
 
-      {activeTab !== "regional-analysis" && <StaticContainers
+      {activeTab !== "regional-analysis" && <SurveySummaryCards
         summary={summary}
         isLoading={isSummaryLoading}
         isError={isSummaryError}
