@@ -1,7 +1,6 @@
 import {
   getContentMediaSource,
   getContentViewCount,
-  getLimitedContentTags,
   normalizeContentTags,
 } from "../healthLiteracyHelpers";
 import { formatPhDateTimeInput } from "../../../../utils/dateTimeHelpers";
@@ -14,9 +13,9 @@ export const createEditFormData = ({ item, contentTypeLabel }) => {
     description: item.description ?? "",
     shortPreview: item.shortPreview ?? "",
     migrationReviewNotes: item.staticArticleMigration?.reviewNotes ?? [],
-    tags: getLimitedContentTags(item.tags).join(", "),
-    topics: getLimitedContentTags(item.topics).join(", "),
-    diseases: getLimitedContentTags(item.diseases).join(", "),
+    tags: normalizeContentTags(item.tags).join(", "),
+    topics: normalizeContentTags(item.topics).join(", "),
+    diseases: normalizeContentTags(item.diseases).join(", "),
     language: item.language ?? "en",
     source: item.source ?? "",
     author: item.author ?? "",

@@ -1,7 +1,5 @@
-import {
-  HEALTH_LITERACY_LANGUAGE_OPTIONS,
-  UPLOAD_RULES,
-} from "./helpers/healthLiteracyConfig";
+import { UPLOAD_RULES } from "./helpers/healthLiteracyConfig";
+import { formatPhDate } from "../../../utils/dateTimeHelpers";
 
 export {
   ANALYTICS_CONTENT_FILTERS,
@@ -53,12 +51,6 @@ export const normalizeContentTags = (tags) => {
     return normalizedTags;
   }, []);
 };
-
-export const getLimitedContentTags = (tags) =>
-  normalizeContentTags(tags);
-
-export const getTagOptionsWithSelectedTags = () =>
-  HEALTH_LITERACY_LANGUAGE_OPTIONS;
 
 export const getContentMediaSource = (media) => {
   const mediaSource = media?.previewUrl || media?.url || "";
@@ -124,18 +116,6 @@ export const getContentReviewDate = (item) => {
   );
 };
 
-export const formatContentDate = (value) => {
-  if (!value) return undefined;
-
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return undefined;
-
-  return new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    day: "2-digit",
-    year: "numeric",
-  }).format(date);
-};
 
 export const normalizeApiContent = (content) => {
   return (content ?? []).map((item) => ({
@@ -148,7 +128,7 @@ export const normalizeApiContent = (content) => {
     assignedReviewer: item.assignedReviewer ?? "",
     isArchived: Boolean(item.isArchived),
     isPinned: Boolean(item.isPinned),
-    date: formatContentDate(item.createdAt),
+    date: formatPhDate(item.createdAt),
     contentOrigin: "api",
   }));
 };
