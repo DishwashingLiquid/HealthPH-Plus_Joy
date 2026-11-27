@@ -3,7 +3,6 @@ import { useState } from "react";
 import HomeFooter from "../components/HomeFooter";
 import HomeNavbar from "../components/HomeNavbar";
 import "../assets/css/home.css";
-import Icon from "../components/Icon";
 import ContactDetailItem from "../components/about-us/ContactDetailItem";
 import FieldGroup from "../components/FieldGroup";
 import Input from "../components/Input";

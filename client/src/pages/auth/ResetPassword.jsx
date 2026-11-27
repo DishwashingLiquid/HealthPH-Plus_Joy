@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import FieldGroup from "../../components/FieldGroup";
 import InputPassword from "../../components/InputPassword";
-import Icon from "../../components/Icon";
 import PasswordRequirements from "../../components/auth/PasswordRequirements";
 import { NavLink, useNavigate, useParams } from "react-router-dom";
 import {

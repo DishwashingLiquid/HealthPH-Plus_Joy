@@ -106,9 +106,7 @@ const Settings = () => {
 
   const handleChangeAccessibleRegions = (key, value) => {
     const newValue = value
-      .map(({ value }, i) => {
-        return value;
-      })
+      .map(({ value }) => value)
       .join(",");
     setFormData((filters) => ({
       ...filters,
