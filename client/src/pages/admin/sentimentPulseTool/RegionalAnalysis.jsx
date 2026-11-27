@@ -1,49 +1,37 @@
-/* eslint-disable react-refresh/only-export-components */
 import PropTypes from "prop-types";
-import { formatCount, formatShare, isCount, SENTIMENT_COLORS } from "./sentimentContract";
-import { normalizeRegionalKey, regionalAnswerRows, regionalCardRows, regionalRow, regionalAssessment, regionalDisplayLabel } from "./regionalMetrics";
 import {
-  DASHBOARD_REGIONS as REGIONS,
-  getDashboardRegionLabel,
-} from "../dashboardRegions";
+  formatCount,
+  formatShare,
+  isCount,
+  SENTIMENT_COLORS,
+} from "./sentimentContract";
+import {
+  getVisibleRegionalRows,
+  normalizeRegionalKey,
+  regionalAnswerRows,
+  regionalCardRows,
+  regionalRow,
+  regionalAssessment,
+  regionalDisplayLabel,
+} from "./regionalMetrics";
+import { DASHBOARD_REGIONS as REGIONS } from "../dashboardRegions";
 
-export { REGIONS };
+const REGION_ACCENTS = [
+  "#32418C",
+  "#2572A5",
+  "#4D8FC4",
+  "#9BCC33",
+  "#FBD117",
+];
 
-const formatNumber = formatCount;
-const REGION_ACCENTS = ["#32418C", "#2572A5", "#4D8FC4", "#9BCC33", "#FBD117"];
-export const getRegionAccent = (value) => normalizeRegionalKey(value) === "unknown" ? "#687582"
-  : REGION_ACCENTS[REGIONS.findIndex((region) => region.value === normalizeRegionalKey(value)) % REGION_ACCENTS.length];
-
-export const getRegionLabel = getDashboardRegionLabel;
-
-export const normalizeRegionalApiData = (regionalAnalysis) => {
-  if (!regionalAnalysis || !Array.isArray(regionalAnalysis.regions)) {
-    return {};
-  }
-  return regionalAnalysis.regions.reduce((byRegion, row) => {
-    if (row) byRegion[normalizeRegionalKey(row.region)] = row;
-    return byRegion;
-  }, {});
-};
-
-export const getVisibleRegionalRows = (
-  selectedRegions,
-  regionalData = {},
-  unknownRegion,
-) => {
-  const visibleRegions = selectedRegions.length
-    ? REGIONS.filter(({ value }) => selectedRegions.includes(value))
-    : REGIONS;
-  const rows = visibleRegions.map((region) => ({
-    ...region,
-    data: regionalData[region.value] || {},
-  }));
-
-  if (!selectedRegions.length && unknownRegion) {
-    rows.push({ value: "unknown", label: "Unknown region", data: unknownRegion });
-  }
-  return rows;
-};
+const getRegionAccent = (value) =>
+  normalizeRegionalKey(value) === "unknown"
+    ? "#687582"
+    : REGION_ACCENTS[
+        REGIONS.findIndex(
+          (region) => region.value === normalizeRegionalKey(value)
+        ) % REGION_ACCENTS.length
+      ];
 
 const StateMessage = ({ children, error = false }) => (
   <div
@@ -104,8 +92,8 @@ export default function RegionalAnalysis({
         <p className="mt-3 text-xs leading-relaxed text-[#52607A]">All surveys | Mobile survey analytics | Stored results only. Anonymous and repeated submissions included.</p>
         <p className="mt-2 text-xs leading-relaxed text-[#52607A]">Satisfaction covers scored answers from linked submissions with sentiment results. Trends includes scored answers from submissions without sentiment results too.</p>
         {incompleteLinks && <p role="note" className="mt-2 rounded-lg bg-[#FFFAEB] px-3 py-2 text-sm leading-relaxed text-[#854A0E]">
-          Exact submission counts are unavailable. {formatNumber(totals?.linkedAnalyzedSubmissions)} linked submissions analyzed in this view.
-          {" "}{formatNumber(report.linkage?.missingAnalyzedAnswers)} analyzed answers have missing submission links and {formatNumber(report.linkage?.ambiguousAnalyzedAnswers)} have ambiguous links across all regions in these dates. Their answers remain in sentiment; unlinked scoring answers are excluded from satisfaction.
+          Exact submission counts are unavailable. {formatCount(totals?.linkedAnalyzedSubmissions)} linked submissions analyzed in this view.
+          {" "}{formatCount(report.linkage?.missingAnalyzedAnswers)} analyzed answers have missing submission links and {formatCount(report.linkage?.ambiguousAnalyzedAnswers)} have ambiguous links across all regions in these dates. Their answers remain in sentiment; unlinked scoring answers are excluded from satisfaction.
         </p>}
         <details className="mt-3 text-sm leading-relaxed text-[#52607A]">
           <summary className="cursor-pointer rounded font-medium text-[#32418C] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">How to read these numbers</summary>
@@ -162,13 +150,13 @@ export default function RegionalAnalysis({
                 {value === "unknown" && <p className="mt-1 text-xs text-[#52607A]">Location could not be identified</p>}
               </header>
               <div className="p-4">
-                <p className="text-[28px] font-semibold leading-none tabular-nums text-gray-800">{isLoading ? "Loading..." : formatNumber(data?.analyzedSubmissions)}</p>
+                <p className="text-[28px] font-semibold leading-none tabular-nums text-gray-800">{isLoading ? "Loading..." : formatCount(data?.analyzedSubmissions)}</p>
                 <p className="mt-[6px] text-sm text-[#52607A]">Survey responses analyzed</p>
                 <p className="mt-1 text-xs text-[#667085]">Distinct survey submissions</p>
                 <div className="mt-4 grid grid-cols-1 gap-3 border-t border-[#EDF1F7] pt-3 text-sm">
                   <AnswerMetrics report={report} row={data} loading={isLoading} compact />
                 </div>
-                {data?.submissionCountStatus === "incomplete" && <p className="mt-4 text-xs text-[#854A0E]">{formatNumber(data.linkedAnalyzedSubmissions)} linked submissions; exact count unavailable.</p>}
+                {data?.submissionCountStatus === "incomplete" && <p className="mt-4 text-xs text-[#854A0E]">{formatCount(data.linkedAnalyzedSubmissions)} linked submissions; exact count unavailable.</p>}
               </div>
             </article>
           ))}
@@ -199,7 +187,7 @@ export default function RegionalAnalysis({
                   />
                 </div>
                 <span className="text-sm font-semibold tabular-nums text-[#475467] sm:text-right">
-                  {formatNumber(data?.analyzedSubmissions)}
+                  {formatCount(data?.analyzedSubmissions)}
                 </span>
               </div>
             );
@@ -213,7 +201,7 @@ export default function RegionalAnalysis({
 const SummaryMetric = ({ label, value }) => (
   <div className="rounded-[10px] bg-[#F6F8FB] px-[14px] py-[12px]">
     <p className="text-xs font-medium text-[#667085]">{label}</p>
-    <p className="mt-[6px] text-[28px] font-semibold leading-none tabular-nums text-[#253052]">{formatNumber(value)}</p>
+    <p className="mt-[6px] text-[28px] font-semibold leading-none tabular-nums text-[#253052]">{formatCount(value)}</p>
     <p className="mt-2 text-xs text-[#667085]">Distinct survey submissions</p>
   </div>
 );

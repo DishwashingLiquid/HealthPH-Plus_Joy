@@ -1,11 +1,18 @@
 import {
-  getRegionLabel,
-  getVisibleRegionalRows,
-  normalizeRegionalApiData,
-} from "./RegionalAnalysis";
+  getDashboardRegionLabel as getRegionLabel,
+} from "../dashboardRegions";
 import { isCount, isShare, reportingScope, summaryState, surveyCardSentiment } from "./sentimentContract";
-import { regionalAnswerRows, regionalCardRows, regionalRow, regionalAssessment, regionalDisplayLabel, REGIONAL_ANSWER_SCOPE, REGIONAL_SUBMISSION_SCOPE, REGIONAL_SATISFACTION_SCOPE } from "./regionalMetrics";
-
+import {
+  getVisibleRegionalRows,
+  regionalAnswerRows,
+  regionalCardRows,
+  regionalRow,
+  regionalAssessment,
+  regionalDisplayLabel,
+  REGIONAL_ANSWER_SCOPE,
+  REGIONAL_SUBMISSION_SCOPE,
+  REGIONAL_SATISFACTION_SCOPE,
+} from "./regionalMetrics";
 import {
   downloadCsvText,
   escapeCsvValue,
@@ -100,8 +107,15 @@ export const buildSentimentPulseCsv = ({
     };
     csvContent += line(values("Overall (filtered)", report?.totals));
     const answerRows = regionalAnswerRows(report);
-    const rows = getVisibleRegionalRows(selectedRegions, normalizeRegionalApiData(report), answerRows.unknown)
-      .map((row) => ({ ...row, data: regionalRow(report, row.value) }));
+
+    const rows = getVisibleRegionalRows(
+      selectedRegions,
+      answerRows,
+      answerRows.unknown,
+    ).map((row) => ({
+      ...row,
+      data: regionalRow(report, row.value),
+    }));
     for (const region of regionalCardRows(rows, selectedRegions.length > 0 || showEmptyRegions)) {
       csvContent += line(values(region.label, region.data));
     }

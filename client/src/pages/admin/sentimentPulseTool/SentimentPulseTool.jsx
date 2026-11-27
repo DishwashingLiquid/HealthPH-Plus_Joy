@@ -25,7 +25,8 @@ import MobileSurveys, {
 
 import { getRequestErrorMessage } from "../../../utils/apiErrorHelpers";
 
-import RegionalAnalysis, { REGIONS } from "./RegionalAnalysis";
+import RegionalAnalysis from "./RegionalAnalysis";
+import { DASHBOARD_REGIONS as REGIONS } from "../dashboardRegions";
 import SentimentPulseFilters from "./SentimentPulseFilters";
 import SentimentTrends from "./SentimentTrends";
 import SentimentTrendsToolbar from "./SentimentTrendsToolbar";

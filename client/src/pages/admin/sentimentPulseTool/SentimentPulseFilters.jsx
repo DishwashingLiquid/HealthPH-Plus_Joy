@@ -1,6 +1,9 @@
 /* eslint-disable react/prop-types */
 import { useEffect, useRef, useState } from "react";
-import { getRegionLabel, REGIONS } from "./RegionalAnalysis";
+import {
+  DASHBOARD_REGIONS as REGIONS,
+  getDashboardRegionLabel as getRegionLabel,
+} from "../dashboardRegions";
 
 export default function SentimentPulseFilters({
   timeRange,

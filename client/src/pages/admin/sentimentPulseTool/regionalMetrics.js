@@ -74,3 +74,31 @@ export const regionalAssessment = (report, row) => {
 export const REGIONAL_SUBMISSION_SCOPE = "Distinct submissions with at least one currently eligible answer containing a valid stored Calm/Worried label, score and model version. Anonymous submissions count; repeated submissions count separately. The stored analytics submission_id establishes the parent. Missing submission IDs make exact counts unavailable; submissions with valid IDs are shown separately.";
 export const REGIONAL_ANSWER_SCOPE = "Mobile survey-response analytics_entries across all existing surveys, including unpublished surveys where answers exist; original event_time in the selected Philippine dates. Each linked submission is assigned once using its valid sentiment records before region filtering. Missing or conflicting locations stay Unknown Region. No account-location fallback. All surveys; the Trends survey selector does not apply here.";
 export const REGIONAL_SATISFACTION_SCOPE = "Satisfied answers / valid configured scored answers × 100, independent of sentiment. Only answers linked to submissions represented by valid sentiment results in the date window are scored. Trends retains all valid scored mobile answers, including submissions without sentiment results. Eligible-answer coverage includes answers without valid results. Stored results only; viewing never triggers processing.";
+
+
+export const getVisibleRegionalRows = (
+  selectedRegions,
+  regionalData = {},
+  unknownRegion,
+) => {
+  const visibleRegions = selectedRegions.length
+    ? DASHBOARD_REGIONS.filter(({ value }) =>
+        selectedRegions.includes(value)
+      )
+    : DASHBOARD_REGIONS;
+
+  const rows = visibleRegions.map((region) => ({
+    ...region,
+    data: regionalData[region.value] || {},
+  }));
+
+  if (!selectedRegions.length && unknownRegion) {
+    rows.push({
+      value: "unknown",
+      label: "Unknown region",
+      data: unknownRegion,
+    });
+  }
+
+  return rows;
+};
