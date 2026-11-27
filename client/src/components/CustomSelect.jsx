@@ -1,130 +1,116 @@
+import { useRef, useState } from "react";
 import Icon from "./Icon";
 import LoadingSkeleton from "./LoadingSkeleton";
-import React, { useEffect, useRef, useState, forwardRef } from "react";
+import useOutsideClick from "../hooks/useOutsideClick";
 
 const CustomSelect = ({
-  options,
+  options = [],
   size,
   placeholder,
   name,
   id,
-  value,
+  value = "",
   handleChange,
-  onChange,
-  isDisabled,
+  isDisabled = false,
   state,
-  additionalClasses,
+  additionalClasses = "",
   editable = true,
   isLoading = false,
   menuMaxHeight,
-  ...props
 }) => {
-  const inputState = state ? "input-" + state : "";
-  const inputRef = useRef();
-  const menuRef = useRef();
+  const inputState = state ? `input-${state}` : "";
+  const rootRef = useRef(null);
   const [showMenu, setShowMenu] = useState(false);
+  const canEdit = editable && !isDisabled && !isLoading;
 
-  useEffect(() => {
-    const handler = (e) => {
-      if (editable && !isLoading) {
-        if (inputRef.current && inputRef.current.contains(e.target)) {
-          if (menuRef.current && menuRef.current.contains(e.target)) return;
-          setShowMenu(!showMenu);
-        } else if (
-          menuRef.current &&
-          !menuRef.current.contains(e.target) &&
-          !e.target.className.split(" ").includes("dropdown-item")
-        ) {
-          setShowMenu(false);
-        }
-      } else {
-        setShowMenu(false);
-      }
-    };
-
-    window.addEventListener("click", handler);
-    return () => {
-      window.removeEventListener("click", handler);
-    };
-  });
-
-  const getLabel = (value) => {
-    return !value || value.length == 0
+  const selectedLabel =
+    value === "" || value == null
       ? placeholder
-      : options.find((opt) => opt.value == value)["label"];
-  };
+      : options.find((option) => option.value == value)?.label ?? placeholder;
+
+  useOutsideClick(rootRef, () => setShowMenu(false), showMenu);
 
   return (
-    <div className={`custom-select ${additionalClasses}`} ref={inputRef}>
+    <div className={`custom-select ${additionalClasses}`} ref={rootRef}>
       <select
         name={name}
         id={id}
         value={value}
-        disabled={isLoading}
-        onChange={(e) => handleChange(e.target.value)}
+        disabled={!canEdit}
+        onChange={(event) => {
+          if (canEdit) handleChange(event.target.value);
+        }}
       >
-        {options &&
-          options.map(({ label, value, isDisabled }, i) => {
-            return (
-              <option key={i} value={value} disabled={isDisabled}>
-                {label}
-              </option>
-            );
-          })}
+        {options.map((option, index) => (
+          <option
+            key={index}
+            value={option.value}
+            disabled={option.isDisabled}
+          >
+            {option.label}
+          </option>
+        ))}
       </select>
 
-      {/* Custom Select Input */}
-      <div className={`input-select-wrapper ${size} w-full `}>
-        <div
-          className={`input-select 
-          ${size} 
-          ${inputState} 
-          ${isDisabled ? "disabled" : ""} 
-          ${showMenu ? "show-menu" : ""}
-          ${editable ? "" : "read-only"}`}
-          tabIndex={0}
+      <div className={`input-select-wrapper ${size} w-full`}>
+        <button
+          type="button"
+          className={`input-select w-full text-left
+            ${size}
+            ${inputState}
+            ${isDisabled ? "disabled" : ""}
+            ${showMenu && canEdit ? "show-menu" : ""}
+            ${editable ? "" : "read-only"}`}
+          disabled={!canEdit}
           aria-busy={isLoading}
-          aria-disabled={isLoading || !editable}
-          onClick={(e) => {
-            if (editable && !isLoading) {
-              inputRef.current.focus();
-            } else {
-              e.preventDefault();
+          aria-expanded={showMenu && canEdit}
+          onClick={() => setShowMenu((open) => !open)}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") {
+              event.preventDefault();
+              setShowMenu(false);
             }
           }}
         >
-          <span>{isLoading ? <LoadingSkeleton className="h-[14px] w-[120px]" label="Loading options..." /> : getLabel(value)}</span>
+          <span>
+            {isLoading ? (
+              <LoadingSkeleton
+                className="h-[14px] w-[120px]"
+                label="Loading options..."
+              />
+            ) : (
+              selectedLabel
+            )}
+          </span>
 
-          <Icon iconName="ChevronDown" fill="#8693A0" className="icon" />
-        </div>
+          <Icon
+            iconName="ChevronDown"
+            fill="#8693A0"
+            className="icon"
+          />
+        </button>
 
-        {/* Custom Select Input Menu */}
-        {showMenu && !isLoading && (
-          <ul
-            className={`input-select-menu w-full ${
-              !menuMaxHeight ? "" : menuMaxHeight
-            } `}
-            ref={menuRef}
-          >
-            {options &&
-              options.map(({ label, value, isDisabled }, i) => {
-                return (
-                  <li
-                    key={i}
-                    className={`${isDisabled ? "disabled" : ""}`}
-                    onClick={() => {
-                      handleChange(value);
-                      setShowMenu(!showMenu);
-                    }}
-                  >
-                    {label}
-                  </li>
-                );
-              })}
+        {showMenu && canEdit && (
+          <ul className={`input-select-menu w-full ${menuMaxHeight || ""}`}>
+            {options.map((option, index) => (
+              <li
+                key={index}
+                className={option.isDisabled ? "disabled" : ""}
+                onClick={() => {
+                  if (!canEdit || option.isDisabled) return;
+
+                  handleChange(option.value);
+                  setShowMenu(false);
+                }}
+              >
+                {option.label}
+              </li>
+            ))}
           </ul>
         )}
       </div>
     </div>
   );
 };
+
 export default CustomSelect;
