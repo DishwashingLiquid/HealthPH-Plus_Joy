@@ -2,6 +2,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { commentRequest, commentResource, draftKey, getCommentSession, readDraft, saveDraft,
   setCommentSession, subscribeCommentSession } from "../../utils/publicCommentSession";
+import { formatPhDate } from "../../utils/dateTimeHelpers";
 
 function CommentLogin({ onCancel, onSuccess }) {
   const [error, setError] = useState("");
@@ -86,7 +87,8 @@ export default function CommentSection({ article, readOnly = false }) {
     {loading && <p role="status">Loading comments…</p>}
     {!loading && !error && items.length === 0 && <p>No approved comments yet.</p>}
     <ul className="hl-comment-list">{items.map((item) => <li key={item.id}>
-      <strong>{item.author}</strong> <time dateTime={item.createdAt}>{new Date(item.createdAt).toLocaleDateString()}</time>
+      <strong>{item.author}</strong>{" "}
+      <time dateTime={item.createdAt}>{formatPhDate(item.createdAt)}</time>
       <p>{item.body}</p>
       {!readOnly && <button className="hl-text-button" disabled={busy} type="button" onClick={() => {
         if (!session) return authenticate();

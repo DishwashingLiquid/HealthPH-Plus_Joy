@@ -6,11 +6,11 @@ import {
 } from "../../../assets/data/sentimentMockData";
 import { formatShare, surveyCardSentiment, reportingScope, formatCount } from "./sentimentContract";
 
-const formatPhDate = (value, options) =>
-  new Intl.DateTimeFormat("en-PH", {
-    timeZone: "Asia/Manila",
-    ...options,
-  }).format(new Date(value));
+import {
+  formatPhDate,
+  formatPhDateTime,
+  parsePhDate,
+} from "../../../utils/dateTimeHelpers";
 
 export default function StaticContainers({ summary, isLoading, isError, sentimentReport, isSentimentLoading, isSentimentError }) {
   const unavailable = isLoading ? "Loading..." : "Unavailable";
@@ -19,9 +19,18 @@ export default function StaticContainers({ summary, isLoading, isError, sentimen
     "Not processed": "No results yet" })[assessment.label] || assessment.label;
   const scope = sentimentReport && !isSentimentError ? reportingScope(sentimentReport) : "Sentiment Trends date, region, and survey filters";
   const trendResponses = getTrendIndicator(summary?.responseChangePercent ?? 0);
-  const monthLabel = (month) => formatPhDate(`${month}-01T00:00:00+08:00`, {
-    month: "short", year: "numeric",
-  });
+
+  const monthLabel = (month) => {
+    const date = parsePhDate(`${month}-01`);
+
+    return date
+      ? new Intl.DateTimeFormat("en-PH", {
+          timeZone: "Asia/Manila",
+          month: "short",
+          year: "numeric",
+        }).format(date)
+      : "Unavailable";
+  };
 
   return (
     <div className="grid grid-cols-1 gap-[10px] md:grid-cols-2 xl:grid-cols-4" aria-busy={isLoading}>
@@ -107,9 +116,7 @@ export default function StaticContainers({ summary, isLoading, isError, sentimen
             <p className="text-lg font-semibold text-gray-800">
               {summary
                 ? summary.responseCutoff
-                  ? formatPhDate(summary.responseCutoff, {
-                      dateStyle: "medium", timeStyle: "medium",
-                    })
+                  ? formatPhDateTime(summary.responseCutoff)
                   : "No responses yet"
                 : unavailable}
             </p>
@@ -119,7 +126,7 @@ export default function StaticContainers({ summary, isLoading, isError, sentimen
             <p className="text-sm text-gray-700">
               Next month: <span className="font-semibold text-blue-600">
                 {summary
-                  ? formatPhDate(summary.nextReportingPeriod, { dateStyle: "medium" })
+                  ? formatPhDate(summary.nextReportingPeriod)
                   : unavailable}
               </span>
             </p>

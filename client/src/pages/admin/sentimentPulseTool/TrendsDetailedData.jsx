@@ -1,12 +1,8 @@
 /* eslint-disable react/prop-types */
 import { formatCount, formatShare, isCount, SENTIMENT_COLORS } from "./sentimentContract";
 import { answerShare, SATISFACTION_COLORS, surveySatisfaction, trendsFeedbackLabel } from "./trendsMetrics";
+import { formatPhDate } from "../../../utils/dateTimeHelpers";
 
-const dayFormat = new Intl.DateTimeFormat("en-PH", { month: "short", day: "numeric", year: "numeric", timeZone: "Asia/Manila" });
-const displayDay = (day) => {
-  const date = new Date(`${day}T00:00:00+08:00`);
-  return Number.isNaN(date.getTime()) ? day : dayFormat.format(date);
-};
 const satisfactionCategories = (row) => [
   { label: "Satisfied", answers: row.satisfiedAnswers, share: row.satisfactionShare, color: SATISFACTION_COLORS.satisfied },
   { label: "Neutral", answers: row.neutralSatisfactionAnswers, share: answerShare(row.neutralSatisfactionAnswers, row.satisfactionAnswers), color: SATISFACTION_COLORS.neutral },
@@ -113,7 +109,7 @@ export default function TrendsDetailedData({ report, surveys = [] }) {
         <caption className="sr-only">Original submission dates in Asia/Manila. Answer Analysis Coverage shows analyzed answers out of eligible answers. Sentiment and satisfaction cells show answer counts; expand Percentages for category shares.</caption>
         <thead className="bg-gray-50"><tr>{["Date", "Answer Analysis Coverage", "Sentiment answers", "Satisfaction answers"].map((name) => <th scope="col" key={name} className="border-b p-3 font-semibold text-gray-700">{name}</th>)}</tr></thead>
         <tbody>{report.daily.map((row) => <tr key={row.date} className="even:bg-gray-10 hover:bg-gray-50">
-          <th scope="row" className="whitespace-nowrap border-b p-3 align-top font-medium"><time dateTime={row.date}>{displayDay(row.date)}</time></th>
+          <th scope="row" className="whitespace-nowrap border-b p-3 align-top font-medium"><time dateTime={row.date}>{formatPhDate(row.date)}</time></th>
           <AnalyzedCell row={row} />
           <SentimentCell row={row} counts context={row.date} />
           <SatisfactionCell row={row} counts context={row.date} />
