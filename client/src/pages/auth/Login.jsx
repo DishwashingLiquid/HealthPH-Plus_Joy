@@ -19,7 +19,7 @@ import Cookies from "js-cookie";
 import FieldGroup from "../../components/FieldGroup";
 import Input from "../../components/Input";
 import InputPassword from "../../components/InputPassword";
-import useDeviceDetect from "../../hooks/useDeviceDetect";
+import useIsPWA from "../../hooks/useIsPWA";
 
 const stablePrimaryButtonStyle = {
   backgroundColor: "#007aff",
@@ -29,7 +29,7 @@ const stablePrimaryButtonStyle = {
 };
 
 const Login = () => {
-  const { isPWA } = useDeviceDetect();
+  const isPWA = useIsPWA();
 
   const [formData, setFormData] = useState({
     email: "",

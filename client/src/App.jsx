@@ -35,7 +35,7 @@ import AccessDenied from "./pages/error/AccessDenied";
 
 import HelmetTitle from "./components/HelmetTitle";
 
-import useDeviceDetect from "./hooks/useDeviceDetect";
+import useIsPWA from "./hooks/useIsPWA";
 import Print from "./pages/Print";
 import {
   ROLE_PAGES,
@@ -63,7 +63,7 @@ function App() {
 
   const [isLoading, setIsLoading] = useState(true);
 
-  const { isPWA } = useDeviceDetect();
+  const isPWA = useIsPWA();
   useSessionExpiry();
 
   useEffect(() => {

@@ -5,7 +5,7 @@ import { Fragment, useEffect, useMemo, useState } from "react";
 import { useSelector } from "react-redux";
 import ScrollToTop from "../../components/ScrollToTop";
 import Highlighter from "react-highlight-words";
-import useDeviceDetect from "../../hooks/useDeviceDetect";
+import useIsPWA from "../../hooks/useIsPWA";
 import "../../assets/css/help.css";
 
 import HelpImage from "../../components/admin/HelpImage";
@@ -15,7 +15,7 @@ const Help = () => {
   const isAdminUser =
     user.user_type === "SUPERADMIN" || user.role_label === "Admin";
 
-  const { isPWA } = useDeviceDetect();
+  const isPWA = useIsPWA();
 
   const [search, setSearch] = useState("");
 

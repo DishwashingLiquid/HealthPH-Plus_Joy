@@ -80,13 +80,13 @@ import UserSettingsSm from "../../assets/images/help/user-settings-sm.png";
 import DashboardLaptop from "../../assets/images/dashboard-laptop.png";
 import DashboardTablet from "../../assets/images/dashboard-tablet-portrait.png";
 import DashboardMobile from "../../assets/images/dashboard-mobile.png";
-import useDeviceDetect from "../../hooks/useDeviceDetect";
+import useIsPWA from "../../hooks/useIsPWA";
 import { useEffect, useState } from "react";
 import PropTypes from "prop-types";
 import Icon from "../Icon";
 
 const HelpImage = ({ image }) => {
-  const { isPWA } = useDeviceDetect();
+  const isPWA = useIsPWA();
 
   const [size, setSize] = useState("base");
 
