@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import useOutsideClick from "../../../hooks/useOutsideClick";
 import PropTypes from "prop-types";
 import { getDashboardRegionLabel } from "../dashboardRegions";
 import {
@@ -45,22 +46,11 @@ export default function RegionalCoverageTab({
   const [showRegionDropdown, setShowRegionDropdown] = useState(false);
   const regionDropdownRef = useRef(null);
 
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (
-        regionDropdownRef.current &&
-        !regionDropdownRef.current.contains(event.target)
-      ) {
-        setShowRegionDropdown(false);
-      }
-    };
-
-    document.addEventListener("mousedown", handleClickOutside);
-
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-    };
-  }, []);
+  useOutsideClick(
+    regionDropdownRef,
+    () => setShowRegionDropdown(false),
+    showRegionDropdown,
+  );
 
   const visibleRegionCards = useMemo(
     () =>

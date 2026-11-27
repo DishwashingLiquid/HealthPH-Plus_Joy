@@ -1,6 +1,7 @@
 import { NavLink, useNavigate } from "react-router-dom";
 import Icon from "../Icon";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
+import useOutsideClick from "../../hooks/useOutsideClick";
 import HamburgerMenu from "../HamburgerMenu";
 import { useDispatch, useSelector } from "react-redux";
 import { deauthenticateUser } from "../../features/auth/authSlice";
@@ -64,15 +65,11 @@ const Navbar = () => {
 
   const dMenu = useRef(null);
 
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (acctDropdownActive && !dMenu?.current?.contains(event.target)) {
-        setAcctDropdownActive(false);
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [acctDropdownActive]);
+  useOutsideClick(
+    dMenu,
+    () => setAcctDropdownActive(false),
+    acctDropdownActive,
+  );
 
   return (
     <nav className="admin-navbar bg-white border-b-[2px] border-[#E5E5E5] h-[68px] flex-shrink-0  px-[20px] py-[16px]">

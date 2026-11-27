@@ -1,5 +1,6 @@
 /* eslint-disable react/prop-types */
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
+import useOutsideClick from "../../../hooks/useOutsideClick";
 import {
   DASHBOARD_REGIONS as REGIONS,
   getDashboardRegionLabel as getRegionLabel,
@@ -22,22 +23,11 @@ export default function SentimentPulseFilters({
   const [showRegionDropdown, setShowRegionDropdown] = useState(false);
   const regionDropdownRef = useRef(null);
 
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (
-        regionDropdownRef.current &&
-        !regionDropdownRef.current.contains(event.target)
-      ) {
-        setShowRegionDropdown(false);
-      }
-    };
-
-    document.addEventListener("mousedown", handleClickOutside);
-
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-    };
-  }, []);
+  useOutsideClick(
+    regionDropdownRef,
+    () => setShowRegionDropdown(false),
+    showRegionDropdown,
+  );
 
   return (
     <div className="rounded-[12px] border border-[#E5E5E5] bg-white p-[20px]">

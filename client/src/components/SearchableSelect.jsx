@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import Icon from "./Icon";
 import LoadingSkeleton from "./LoadingSkeleton";
+import useOutsideClick from "../hooks/useOutsideClick";
 
 const SearchableSelect = ({
     id, value, selectedLabel, options = [], search = "", onSearchChange,
@@ -20,17 +21,14 @@ const SearchableSelect = ({
     };
 
     useEffect(() => {
-        if (!open) return;
-        searchRef.current?.focus();
-        const outside = (event) => {
-            if (!rootRef.current?.contains(event.target)) {
-                setOpen(false);
-                onOpenChange?.(false);
-            }
-        };
-        document.addEventListener("pointerdown", outside);
-        return () => document.removeEventListener("pointerdown", outside);
-    }, [open, onOpenChange]);
+        if (open) searchRef.current?.focus();
+    }, [open]);
+
+    useOutsideClick(
+        rootRef,
+        () => changeOpen(false),
+        open,
+    );
 
     const select = (choice) => {
         onChange(choice);
