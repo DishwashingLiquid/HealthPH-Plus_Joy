@@ -736,16 +736,7 @@ const UserManagement = () => {
         })
       : await createOrganization(payload);
 
-    if ("error" in response) {
-      const detail = response.error?.data?.detail;
-
-      return {
-        ok: false,
-        errors: Array.isArray(detail)
-          ? detail
-          : [{ field: "error", error: detail || "Failed to save organization." }],
-      };
-    }
+    if (!response || "error" in response) return response;
 
     showToast({
       iconName: "CheckCircle",
@@ -763,7 +754,7 @@ const UserManagement = () => {
       module: "User Management",
     });
 
-    return { ok: true };
+    return response;
   };
 
   const handleSaveRoleLabel = async (payload) => {
@@ -777,16 +768,7 @@ const UserManagement = () => {
         })
       : await createRoleLabel(payload);
 
-    if ("error" in response) {
-      const detail = response.error?.data?.detail;
-
-      return {
-        ok: false,
-        errors: Array.isArray(detail)
-          ? detail
-          : [{ field: "error", error: detail || "Failed to save role." }],
-      };
-    }
+    if (!response || "error" in response) return response;
 
     showToast({
       iconName: "CheckCircle",
@@ -802,7 +784,7 @@ const UserManagement = () => {
       module: "User Management",
     });
 
-    return { ok: true };
+    return response;
   };
 
   const handleDeleteOrganization = async () => {
@@ -1781,24 +1763,22 @@ const OrganizationFormModal = ({
       partnership_status: formData.partnership_status,
     });
 
-    if (response.ok) {
+    if (response && !("error" in response)) {
       onClose();
       return;
     }
 
-    const nextErrors = { ...initialFormErrors };
-    let nextError = "";
+    const { fieldErrors, message } = getRequestFormErrors(
+      response?.error,
+      Object.keys(initialFormErrors),
+      "Failed to save organization.",
+    );
 
-    response.errors.forEach(({ field, error }) => {
-      if (field in nextErrors) {
-        nextErrors[field] = error;
-      } else {
-        nextError = error;
-      }
+    setFormErrors({
+      ...initialFormErrors,
+      ...fieldErrors,
     });
-
-    setFormErrors(nextErrors);
-    setError(nextError);
+    setError(message);
   };
 
   return (
@@ -2042,24 +2022,22 @@ const RoleLabelFormModal = ({
       accessible_pages: formData.accessible_pages,
     });
 
-    if (response.ok) {
+    if (response && !("error" in response)) {
       onClose();
       return;
     }
 
-    const nextErrors = { ...initialFormErrors };
-    let nextError = "";
+    const { fieldErrors, message } = getRequestFormErrors(
+      response?.error,
+      Object.keys(initialFormErrors),
+      "Failed to save role.",
+    );
 
-    response.errors.forEach(({ field, error }) => {
-      if (field in nextErrors) {
-        nextErrors[field] = error;
-      } else {
-        nextError = error;
-      }
+    setFormErrors({
+      ...initialFormErrors,
+      ...fieldErrors,
     });
-
-    setFormErrors(nextErrors);
-    setError(nextError);
+    setError(message);
   };
 
   return (
