@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useFetchCommentModerationQueueQuery, useModerateHealthLiteracyCommentMutation } from "../../../../features/api/healthLiteracyHubSlice";
 
 import { formatPhDateTime } from "../../../../utils/dateTimeHelpers";
+import { getRequestErrorMessage } from "../../../../utils/apiErrorHelpers";
 
 export default function CommentModeration() {
   const [status, setStatus] = useState("pending");
@@ -26,7 +27,12 @@ export default function CommentModeration() {
       <div className="hl-actions">{["approved", "hidden", "deleted"].filter((value) => value !== status).map((value) => <button key={value} type="button" disabled={isLoading}
         className="hl-button hl-secondary" onClick={async () => {
           try { await moderate({ id: comment.id, status: value }).unwrap(); setMessage(`Comment ${value}.`); }
-          catch (err) { setMessage(err?.data?.detail || "Moderation failed. Please retry."); }
+          catch (error) {
+            setMessage(getRequestErrorMessage(
+              error,
+              "Moderation failed. Please retry.",
+            ));
+          }
         }}>{value === "approved" ? "Approve" : value === "hidden" ? "Hide" : "Delete"}</button>)}</div>
     </li>)}</ul>
     <div className="hl-actions"><button className="hl-button hl-secondary" type="button" disabled={!history.length || isFetching} onClick={() => { setCursor(history.at(-1)); setHistory((v) => v.slice(0, -1)); }}>Previous comments</button>

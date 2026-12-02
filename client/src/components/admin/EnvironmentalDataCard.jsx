@@ -7,6 +7,7 @@ import {
     formatPhDate,
     formatPhDateTime,
 } from "../../utils/dateTimeHelpers";
+import { getRequestErrorMessage } from "../../utils/apiErrorHelpers";
 
 const WEATHER_LABELS = {
     0: "Clear sky",
@@ -420,9 +421,10 @@ const EnvironmentalDataCard = ({
 
                     {request?.isError && (
                         <p role="alert" className="mt-2 text-xs text-destructive-700">
-                            {typeof request.error?.data?.detail === "string"
-                                ? request.error.data.detail
-                                : "Unable to load environmental history. Please try again."}
+                            {getRequestErrorMessage(
+                                request.error,
+                                "Unable to load environmental history. Please try again.",
+                            )}
                         </p>
                     )}
                     {coverages.filter(({ coverage }) => coverage?.message).map(({ label, coverage }) => (

@@ -6,6 +6,7 @@ import SurveillanceMap from "../../components/admin/SurveillanceMap";
 import LoadingSkeleton, { ChartSkeleton } from "../../components/LoadingSkeleton";
 import SummaryPrintReport from "../../components/admin/SummaryPrintReport";
 import { buildSurveillancePrintReport } from "../../utils/surveillancePrintHelpers";
+import { getRequestErrorMessage } from "../../utils/apiErrorHelpers";
 
 import Regions from "../../assets/data/regions.json";
 import RegionsCenter from "../../assets/data/regions_center.json";
@@ -235,16 +236,17 @@ const AISurveillance = () => {
         : [];
 
     const surveillanceDataStatusMessage = isSummaryFetching
-        ? "Loading surveillance summary..."
-        : isSummaryError
-            ? typeof summaryError?.data?.detail === "string"
-                ? summaryError.data.detail
-                : "Unable to load surveillance data. Please try again."
-            : summaryReady
-                ? `${formatCount(
-                    surveillanceSummary.processed_entry_count
-                )} processed entries match the selected filters in the ${selectedTimeLabel}.`
-                : "Surveillance Summary is unavailable.";
+    ? "Loading surveillance summary..."
+    : isSummaryError
+        ? getRequestErrorMessage(
+            summaryError,
+            "Unable to load surveillance data. Please try again.",
+        )
+        : summaryReady
+            ? `${formatCount(
+                surveillanceSummary.processed_entry_count
+            )} processed entries match the selected filters in the ${selectedTimeLabel}.`
+            : "Surveillance Summary is unavailable.";
 
     /* SUSPECTED CONDITIONS PERCENTAGE */
     const percentageData = summaryReady

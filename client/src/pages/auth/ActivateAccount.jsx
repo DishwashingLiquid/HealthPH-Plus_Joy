@@ -5,9 +5,7 @@ import InputPassword from "../../components/InputPassword";
 import PasswordRequirements from "../../components/auth/PasswordRequirements";
 import LoadingSkeleton from "../../components/LoadingSkeleton";
 import { useActivateAccountMutation, useVerifyInvitationMutation } from "../../features/api/authAPISlice";
-
-const errorMessage = (error, fallback) =>
-  typeof error?.data?.detail === "string" ? error.data.detail : fallback;
+import { getRequestErrorMessage } from "../../utils/apiErrorHelpers";
 
 const ActivateAccount = () => {
   const [token] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get("token") || "");
@@ -31,7 +29,10 @@ const ActivateAccount = () => {
       const result = await verifyInvitation(token);
       if (!mounted) return;
       if (result.error) {
-        setError(errorMessage(result.error, "Unable to check your invitation. Please try again."));
+        setError(getRequestErrorMessage(
+          result.error,
+          "Unable to check your invitation. Please try again.",
+        ));
         setLinkState("invalid");
       } else {
         setLinkState("valid");
@@ -54,7 +55,10 @@ const ActivateAccount = () => {
     }
     const result = await activateAccount({ token, password, re_password: confirmation });
     if (result.error) {
-      setError(errorMessage(result.error, "Unable to activate your account. Please try again."));
+      setError(getRequestErrorMessage(
+        result.error,
+        "Unable to activate your account. Please try again.",
+      ));
       return;
     }
     setPassword("");

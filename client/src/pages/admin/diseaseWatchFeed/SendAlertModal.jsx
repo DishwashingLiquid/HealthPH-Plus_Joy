@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import PropTypes from "prop-types";
 
 import { formatPhDateTime } from "../../../utils/dateTimeHelpers";
-
+import { getRequestErrorMessage } from "../../../utils/apiErrorHelpers";
 import ModalWithBody from "../../../components/admin/ModalWithBody";
 import {
   ALERT_AUTOMATION_INTERVALS,
@@ -31,7 +31,12 @@ export default function SendAlertModal({ onClose, onSave, isSaving, settings, is
     if (!Number.isInteger(threshold) || threshold < 1) { setError("Enter a whole number greater than 0."); return; }
     try {
       await onSave({ enabled: form.enabled, threshold, intervalMinutes: Number(form.intervalMinutes) });
-    } catch (requestError) { setError(requestError?.data?.detail || "Could not save your alert choices. Please try again."); }
+    } catch (requestError) {
+      setError(getRequestErrorMessage(
+        requestError,
+        "Could not save your alert choices. Please try again.",
+      ));
+    }
   };
   const inputClass = "w-full rounded-[8px] border border-[#E5E5E5] px-[12px] py-[10px] text-[14px] focus:border-[#6A8EB5] focus:outline-none";
   return <ModalWithBody onConfirm={submit} onConfirmDisabled={!hasSavedAlertSettings(settings)} onConfirmLabel="Save choices" onCancel={onClose} onLoading={isSaving || isLoading} onLoadingLabel="Saving..." heading="Set Up Alerts" color="brand" additionalClasses="health-literacy-content-modal admin-brand-modal !top-[68px] !h-[calc(100vh-68px)] !pt-[20px]">
@@ -75,6 +80,5 @@ export default function SendAlertModal({ onClose, onSave, isSaving, settings, is
     </div>
   </ModalWithBody>;
 }
-
 SendAlertModal.propTypes = { onClose: PropTypes.func.isRequired, onSave: PropTypes.func.isRequired, isSaving: PropTypes.bool, settings: PropTypes.object, isLoading: PropTypes.bool };
 SendAlertModal.defaultProps = { isSaving: false, settings: null, isLoading: false };

@@ -3,6 +3,7 @@ import { useSelector } from "react-redux";
 import { useResendInvitationMutation } from "../../features/api/userSlice";
 import { accountStatusLabel } from "../../utils/accountStatus";
 import { showToast } from "../../utils/notificationHelpers";
+import { getRequestErrorMessage } from "../../utils/apiErrorHelpers";
 
 export const ResendInvitationButton = ({ account, disabled = false, emailChanged = false, onLoadingChange }) => {
   const currentUser = useSelector((state) => state.auth.user);
@@ -14,20 +15,26 @@ export const ResendInvitationButton = ({ account, disabled = false, emailChanged
   );
   const resend = async (event) => {
     event.stopPropagation();
+    if (isLoading) return;
+
     onLoadingChange?.(true);
+
     try {
-      const result = await resendInvitation(account.id);
-      const detail = result.error?.data?.detail;
+      const result = await resendInvitation(account.id).unwrap();
+
       showToast({
-        iconName: result.error ? "Error" : "CheckCircle",
-        color: result.error ? "destructive" : "success",
-        message: result.error
-          ? (
-            typeof detail === "string"
-              ? detail
-              : "Unable to send invitation. Please try again."
-            )
-          : result.data.message,
+        iconName: "CheckCircle",
+        color: "success",
+        message: result.message,
+      });
+    } catch (error) {
+      showToast({
+        iconName: "Error",
+        color: "destructive",
+        message: getRequestErrorMessage(
+          error,
+          "Unable to send invitation. Please try again.",
+        ),
       });
     } finally {
       onLoadingChange?.(false);
