@@ -33,6 +33,7 @@ from helpers.processingJobHelpers import (
 )
 from helpers.analyticsSymptomHelpers import get_entry_symptoms
 from helpers.analyticsWordHelpers import summarize_word_frequencies
+from helpers.forecastingHelpers import build_forecast_history, fetch_forecast, ForecastServiceError
 from helpers.surveillanceMapHelpers import MAP_DISEASE_CODES, build_processed_map_points
 from helpers.dateTimeHelpers import (
     get_ph_datetime,
@@ -237,6 +238,47 @@ async def fetch_analytics_map_points(
         hours=hours,
         allowed_regions=get_allowed_analytics_regions(current_user),
     )
+
+
+def fetch_outbreak_forecast(
+    current_user: Annotated[dict, Depends(require_page("AI Surveillance"))],
+    region: str = Query("all"),
+    disease: str = Query("all"),
+    days: int = Query(7, ge=1, le=365),
+    hours: int | None = Query(None, ge=24, le=24),
+):
+    allowed = get_allowed_analytics_regions(current_user)
+    selected_region = None
+    if region.strip().lower() != "all":
+        selected_region = normalize_region(region)
+        if not selected_region:
+            raise HTTPException(status_code=400, detail="Invalid region filter.")
+        if allowed is not None and selected_region not in allowed:
+            raise HTTPException(status_code=403, detail="You do not have access to this region.")
+    selected_disease = disease.strip().upper()
+    if selected_disease != "ALL" and selected_disease not in MAP_DISEASE_CODES:
+        raise HTTPException(status_code=400, detail="Invalid disease filter.")
+
+    # Include unfinished rows so partially processed days cannot look complete.
+    entries = analytics_entries_collection.find(
+        {"source_type": {"$in": ["social_media", "self_report"]}},
+        {"_id": 1, "source_type": 1, "report_id": 1, "source_id": 1,
+         "event_time": 1, "location": 1, "analysis_status": 1,
+         "analysis.disease_labels": 1, "analysis.disease_classification": 1},
+    )
+    coverage, observations = build_forecast_history(
+        entries, allowed_regions=allowed, region=selected_region, disease=selected_disease,
+        display_window=get_surveillance_window(days, hours),
+    )
+    result = {**coverage, "timezone": "Asia/Manila", "region": selected_region or "all",
+              "disease": selected_disease, "sources": ["self_report", "social_media"]}
+    if not observations:
+        return result
+    try:
+        result.update(fetch_forecast(observations, coverage))
+    except ForecastServiceError as error:
+        raise HTTPException(status_code=502, detail=str(error)) from error
+    return result
 
 
 def fetch_surveillance_summary(

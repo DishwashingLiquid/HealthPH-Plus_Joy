@@ -1,11 +1,12 @@
 # Single-instance Render deployment
 
-This configuration runs the dashboard/API and FastText, ELECTRA, and sentiment
-inference on one existing Render service. XLM-R is excluded. It does not create
+This configuration runs the dashboard/API, FastText, ELECTRA, sentiment inference,
+and outbreak forecasting on one existing Render service. XLM-R is excluded. It does not create
 additional paid services or deploy anything automatically.
 
 The model APIs share one Python process and one PyTorch installation. They bind
-only to loopback ports 8001, 8002, and 8003. CPU inference is serialized across
+only to loopback ports 8001 (language), 8002 (disease), 8003 (sentiment), and
+8005 (forecasting). Port 8004 remains reserved for optional XLM-R. CPU work is serialized across
 models and uses internal batches of four by default. Their existing API schemas,
 trained weights, classification thresholds, and standalone entry points remain
 in place. Small-batch floating-point results can differ slightly from larger
@@ -62,14 +63,14 @@ HEALTHPH_SENTIMENT_ARTIFACT_SHA256
 Retain the existing database, SMTP, signing secrets, public API URL, frontend API
 URL, and invitation/client URL settings. They are not copied from your Mac.
 Keep `ACCESS_TOKEN_EXPIRE_MINUTES=480` for the existing eight-hour web session.
-For this shared-CPU setup set all three `HEALTHPH_*_TIMEOUT_SECONDS` values to
+For this shared-CPU setup set all four `HEALTHPH_*_TIMEOUT_SECONDS` values to
 120; existing explicit values otherwise override the launcher's defaults.
 
 The start script points backend model calls at loopback and uses Supervisor to
 restart a failed backend or model worker. The backend has exactly one worker;
-each of the three internal listeners also has one worker. No model endpoints
+each of the four internal listeners also has one worker. No model endpoints
 are mounted on the public website. The existing `/api/health/live` remains a
-process-only check. `/api/health/ready` additionally checks MongoDB and all three
+process-only check. `/api/health/ready` additionally checks MongoDB and all four
 model services without database writes or report processing, returning 503 when
 any required dependency is unavailable.
 
@@ -90,8 +91,9 @@ For an isolated model-worker check (never alongside another loaded model worker)
 .runtime/models/bin/python -B services/serve_models.py --profile
 ```
 
-This uses synthetic inputs only, loads all three checkpoints, and reports peak
-process RSS after warmup, normal batches, and long inputs. On Linux cgroup v2 it
+This uses synthetic inputs only, loads all three checkpoints, fits a forecast,
+and reports peak process and child-process RSS after warmup, batches, and fitting.
+The child peak is not simultaneous total memory. On Linux cgroup v2 it
 also reports container memory when exposed by the host. A Mac result is not a
 Linux/Render certification. The full Linux build and live memory test must pass
 before considering deployment/UAT readiness complete.
@@ -101,6 +103,54 @@ self-report, survey sentiment, saved results, and dashboard/print totals. Check
 that the site remains responsive while processing. If memory is tight, test a
 smaller `HEALTHPH_MODEL_MICROBATCH_SIZE` (1–32); do not silently quantize weights,
 change thresholds, or omit a required model.
+
+## Forecasting contract
+
+Forecasting has no pretrained checkpoint, so it needs no fourth artifact ZIP.
+Its Prophet/CmdStan and statistical dependencies install only in the model environment.
+The scientist's updated Python runtime is preserved in `services/forecasting-service`.
+The handoff had no dependency manifest; integration pins and the runtime's dependency
+fingerprint identify the tested environment, rather than claiming an identical research environment.
+
+`GET /api/analytics-entries/outbreak-forecast` is an authenticated, AI Surveillance
+page-authorized read endpoint with `region` and `disease` filters. It aggregates saved
+disease labels from **both self-reports and social-media rows** by event date in
+Asia/Manila. No report text, identifiers, personal fields, or coordinates are sent
+to the forecasting process. Disease-negative classified reports remain in the
+eligible denominator. Region permissions apply before aggregation.
+
+History ends yesterday and covers the latest 77–366 consecutive completed days.
+Missing days, pending/failed classifications, or changed disease-model versions or
+thresholds end the usable history. Fewer than 77 days returns an explicit unavailable
+result; it does not fill gaps with zeros or call the model. A day with observed,
+classified reports and no matching disease label is a valid observed zero. This
+does not assert that uploaded reports are a complete population sample.
+
+The chart's observed series follows the dashboard's 24h/7d/30d filter, using the
+same event-time/date-only convention as the other analytics. Counts are grouped
+by Philippine calendar date; today and boundary days may be partial, and dates
+without observed reports remain gaps. Forecast fitting still uses the longer
+completed-day history behind the scenes; region and impact filters apply to both.
+Changing the display range reuses the same cached forecast when model inputs
+are unchanged. Print reports include the filtered observations and predictions.
+The seven days after the last completed day are predicted
+report-signal counts, **not confirmed disease cases or outbreak probabilities**.
+Combining sources is an application decision approved by the project owner; the
+research package calls its input `post_count`. Its chronological candidate selection
+can choose a baseline, ETS, or Prophet. The shared worker caches at most 16 unchanged
+aggregate forecasts and serializes fitting with NLP inference to bound CPU/memory.
+Nothing trains or overwrites the saved language/disease/sentiment checkpoints.
+
+For local standalone forecasting (after installing its inference requirements):
+
+```bash
+cd services/forecasting-service
+python -m healthph_forecasting.api --host 127.0.0.1 --port 8005
+```
+
+Then restart the backend to load `HEALTHPH_FORECAST_URL` from its environment.
+The standalone scientist entry point defaults to 8004; use the explicit 8005 above
+to follow this application's port allocation.
 
 ## Uploaded dataset storage remains a separate requirement
 

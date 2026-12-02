@@ -7,11 +7,13 @@ from controllers.analyticsEntryController import (
     fetch_self_report_language_summary,
     process_analytics_entries,
     fetch_surveillance_summary,
+    fetch_outbreak_forecast,
     fetch_nlp_entity_summary,
     fetch_nlp_word_summary,
 )
 
 router = APIRouter()
+router.add_api_route("/outbreak-forecast", methods=["GET"], endpoint=fetch_outbreak_forecast)
 router.add_api_route("/nlp-sentiment-summary", methods=["GET"], endpoint=fetch_nlp_sentiment_summary)
 router.add_api_route("/process-sentiment", methods=["POST"], endpoint=process_nlp_sentiments)
 

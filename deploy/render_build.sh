@@ -15,7 +15,8 @@ python -m venv .runtime/models
 .runtime/models/bin/python -m pip install \
   -r services/language-detection-service/requirements-inference.txt \
   -r services/disease-detection-service/requirements-inference.txt \
-  -r services/sentiment-analysis-service/requirements-inference.txt
+  -r services/sentiment-analysis-service/requirements-inference.txt \
+  -r services/forecasting-service/requirements-inference.txt
 .runtime/models/bin/python -m pip check
 
 cd client

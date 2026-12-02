@@ -3,6 +3,7 @@ import { useSelector } from "react-redux";
 import { useReactToPrint } from "react-to-print";
 
 import SurveillanceMap from "../../components/admin/SurveillanceMap";
+import ForecastTrendChart from "../../components/admin/ForecastTrendChart";
 import LoadingSkeleton, { ChartSkeleton } from "../../components/LoadingSkeleton";
 import SummaryPrintReport from "../../components/admin/SummaryPrintReport";
 import { buildSurveillancePrintReport } from "../../utils/surveillancePrintHelpers";
@@ -27,6 +28,7 @@ import {
 import {
     useFetchSurveillanceSummaryQuery,
     useFetchAnalyticsMapPointsQuery,
+    useFetchOutbreakForecastQuery,
 } from "../../features/api/analyticsEntriesSlice";
 
 const AISurveillance = () => {
@@ -168,6 +170,16 @@ const AISurveillance = () => {
             ? "all"
             : diseaseCode[filters.disease];
 
+    const forecastQuery = useFetchOutbreakForecastQuery(
+        { region: selectedRegion, disease: selectedDisease, ...selectedTimeWindow },
+        {
+            refetchOnMountOrArgChange: true,
+            refetchOnFocus: true,
+            pollingInterval: 3600000,
+            skipPollingIfUnfocused: true,
+        },
+    );
+
     const {
         currentData: surveillanceSummary,
         isFetching: isSummaryFetching,
@@ -203,6 +215,9 @@ const AISurveillance = () => {
                 tuberculosis: "Tuberculosis", pneumonia: "Pneumonia", covid: "COVID-19", auri: "AURI",
             }[filters.disease],
             user,
+            forecast: forecastQuery.currentData,
+            forecastPending: forecastQuery.isFetching,
+            forecastError: forecastQuery.isError,
         });
         printLock.current = true;
         printPending.current = true;
@@ -524,14 +539,13 @@ const AISurveillance = () => {
                     <h2 className="text-[18px] font-semibold text-gray-800">
                         Trend Forecasting
                     </h2>
-                    <p className="text-sm text-gray-500 mb-[12px]">
-                        Projected disease signal trends based on recent surveillance patterns.
-                    </p>
-
-                    <p role="status" className="flex h-[280px] items-center justify-center text-center text-sm text-gray-500">
-                        Forecast unavailable: a forecasting model and prediction data
-                        have not been connected yet.
-                    </p>
+                    <ForecastTrendChart
+                        data={forecastQuery.currentData}
+                        isFetching={forecastQuery.isFetching}
+                        isError={forecastQuery.isError}
+                        error={forecastQuery.error}
+                        onRetry={() => forecastQuery.refetch()}
+                    />
                 </div>
 
                 {/* SUSPECTED CONDITIONS PERCENTAGE */}

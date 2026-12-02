@@ -48,7 +48,7 @@ async def database_ready():
     response_model=ReadinessResponse,
     responses={503: {"description": "Database or a required model service is unavailable"}},
     summary="Database and model-service readiness",
-    description="Checks MongoDB ping and all three model readiness routes without processing reports or changing data.",
+    description="Checks MongoDB ping and all four model readiness routes without processing reports or changing data.",
 )
 async def readiness():
     async with httpx.AsyncClient(timeout=2, trust_env=False, follow_redirects=False) as client:
@@ -66,6 +66,7 @@ async def readiness():
             model_ready("language", "HEALTHPH_LANGUAGE_URL", "http://127.0.0.1:8001"),
             model_ready("disease", "HEALTHPH_DISEASE_URL", "http://127.0.0.1:8002"),
             model_ready("sentiment", "HEALTHPH_SENTIMENT_URL", "http://127.0.0.1:8003"),
+            model_ready("forecasting", "HEALTHPH_FORECAST_URL", "http://127.0.0.1:8005"),
         )
     ready = all(available for _, available in results)
     body = {

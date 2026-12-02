@@ -2,6 +2,14 @@ import { baseAPI } from "./_baseAPI";
 
 export const analyticsEntriesApi = baseAPI.injectEndpoints({
     endpoints: (builder) => ({
+        fetchOutbreakForecast: builder.query({
+            query: ({ region = "all", disease = "all", days = 7, hours } = {}) => ({
+                url: "/analytics-entries/outbreak-forecast",
+                params: { region, disease, days, hours },
+                timeout: 150000,
+            }),
+            providesTags: ["AnalyticsEntries", "Datasets"],
+        }),
         fetchNlpSentimentSummary: builder.query({
             query: () => "/analytics-entries/nlp-sentiment-summary",
             providesTags: ["AnalyticsEntries", "Datasets"],
@@ -82,6 +90,7 @@ export const analyticsEntriesApi = baseAPI.injectEndpoints({
 });
 
 export const {
+    useFetchOutbreakForecastQuery,
     useFetchNlpSentimentSummaryQuery,
     useProcessNlpSentimentsMutation,
     useFetchSurveillanceSummaryQuery,
