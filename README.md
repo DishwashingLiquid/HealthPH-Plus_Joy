@@ -1,5 +1,12 @@
 # HealthPH (v2.1)
 
+## Render deployment
+
+The existing paid instance can be configured to run the backend and three model
+APIs together. See [the deployment guide](deploy/README.md) for artifact packaging,
+build/start commands, readiness checks, and the required memory verification.
+The existing local development commands below remain supported.
+
 ## Social-media CSV dates and processing
 
 Download the shared template from Data Management → Social Media Datasets.
