@@ -22,7 +22,14 @@ export const datasetsApi = baseAPI.injectEndpoints({
       query: (id) => ({
         url: `/datasets/download/${id}`,
         method: "GET",
-        responseHandler: (response) => response.blob(),
+        responseHandler: async (response) => {
+          if (response.ok) return response.blob();
+          try {
+            return await response.json();
+          } catch {
+            return { detail: "Unable to download the dataset. Please try again." };
+          }
+        },
       }),
     }),
     processDataset: builder.mutation({

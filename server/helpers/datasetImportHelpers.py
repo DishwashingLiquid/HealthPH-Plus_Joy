@@ -1,3 +1,5 @@
+import os
+
 from helpers.dateTimeHelpers import normalize_analytics_datetime
 
 
@@ -11,6 +13,13 @@ RAW_DATASET_REQUIRED_HEADERS = [
 ]
 
 DATASET_DATE_COLUMNS = ("date_posted", "date_collected")
+
+
+def dataset_upload_limit_bytes():
+    value = int(os.getenv("HEALTHPH_DATASET_MAX_UPLOAD_MB", "25"))
+    if value <= 0:
+        raise ValueError("HEALTHPH_DATASET_MAX_UPLOAD_MB must be a positive integer")
+    return value * 1024 * 1024
 
 
 def normalize_csv_header(header):

@@ -1,5 +1,4 @@
 """GridFS storage and HTTP delivery. No database connection or writes on import."""
-import hashlib
 import ipaddress
 import logging
 import os
@@ -11,13 +10,11 @@ from bson import ObjectId
 from bson.errors import InvalidId
 from fastapi import HTTPException
 from fastapi.responses import Response, StreamingResponse
-from gridfs import GridFS, NoFile
+from gridfs import NoFile
 from jose import JWTError, jwt
-from pymongo import ReadPreference
-from pymongo.write_concern import WriteConcern
+from helpers.fileStorageHelpers import BLOCK_SIZE, GridFSFileStore
 
 BUCKET_NAME = "health_literacy_media"
-BLOCK_SIZE = 256 * 1024
 IMAGE_TYPES = {"image/jpeg", "image/png", "image/gif", "image/webp"}
 VIDEO_TYPES = {"video/mp4", "video/quicktime", "video/webm"}
 MEDIA_TYPES = IMAGE_TYPES | VIDEO_TYPES | {"application/pdf"}
@@ -140,62 +137,23 @@ def allowed_media_types(content_type):
     raise HTTPException(404, "Health Literacy Hub content type not found")
 
 
-class MediaStore:
+class MediaStore(GridFSFileStore):
     def __init__(self, db):
         configured = os.getenv("HEALTH_LITERACY_GRIDFS_BUCKET", BUCKET_NAME)
         if configured != BUCKET_NAME:
             raise RuntimeError(f"HEALTH_LITERACY_GRIDFS_BUCKET must be {BUCKET_NAME}")
-        # Verification and reference checks must never use a lagging secondary.
-        db = db.with_options(read_preference=ReadPreference.PRIMARY,
-                             write_concern=WriteConcern(w="majority"))
-        self.db = db
-        self.fs = GridFS(db, collection=BUCKET_NAME)
-        self.files = db[f"{BUCKET_NAME}.files"]
-        self.chunks = db[f"{BUCKET_NAME}.chunks"]
-        self.content = db["content"]
+        super().__init__(db, BUCKET_NAME)
+        self.content = self.db["content"]
 
     def upload(self, source, filename, mime, content_type, *, metadata=None):
         mime = str(mime or "").lower().split(";", 1)[0].strip()
         if mime not in allowed_media_types(content_type):
             raise HTTPException(400, "Unsupported media type for this content")
         limit = VIDEO_LIMIT if mime in VIDEO_TYPES else IMAGE_LIMIT
-        header = source.read(BLOCK_SIZE)
-        validate_signature(header, mime)
-        filename = re.sub(r"[^A-Za-z0-9._-]+", "-", str(filename or "upload").replace("\\", "/").split("/")[-1])[:180] or "upload"
-        stream = self.fs.new_file(filename=filename, chunk_size=BLOCK_SIZE,
-                                  metadata={**(metadata or {}), "contentType": mime})
-        digest, size = hashlib.sha256(), 0
-        try:
-            block = header
-            while block:
-                size += len(block)
-                if size > limit:
-                    raise HTTPException(413, f"Media exceeds the {limit // (1024 * 1024)} MiB limit")
-                digest.update(block)
-                stream.write(block)
-                block = source.read(BLOCK_SIZE)
-            stream.close()
-            media = {"fileId": str(stream._id), "filename": filename, "contentType": mime,
-                     "size": size, "sha256": digest.hexdigest()}
-            self.verify(media)
-            self.files.update_one({"_id": stream._id}, {"$set": {"metadata.sha256": media["sha256"], "metadata.verified": True}})
-            return media
-        except BaseException:
-            try:
-                stream.abort()
-                self.fs.delete(stream._id)
-            except Exception:
-                logger.exception("GridFS upload cleanup deferred for %s", stream._id)
-            raise
-
-    def verify(self, media):
-        digest, size = hashlib.sha256(), 0
-        with self.fs.get(ObjectId(str(media["fileId"]))) as stored:
-            while block := stored.read(BLOCK_SIZE):
-                digest.update(block)
-                size += len(block)
-        if size != media["size"] or digest.hexdigest() != media["sha256"]:
-            raise ValueError("GridFS read-back verification failed")
+        return super().upload(
+            source, filename, mime, max_bytes=limit, metadata=metadata,
+            validate_header=lambda header: validate_signature(header, mime),
+        )
 
     def delete_unreferenced(self, media):
         if not media or not media.get("fileId"):

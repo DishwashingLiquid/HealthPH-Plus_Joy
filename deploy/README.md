@@ -152,9 +152,40 @@ Then restart the backend to load `HEALTHPH_FORECAST_URL` from its environment.
 The standalone scientist entry point defaults to 8004; use the explicit 8005 above
 to follow this application's port allocation.
 
-## Uploaded dataset storage remains a separate requirement
+## Uploaded dataset storage
 
-This deployment change does not move existing uploaded CSVs from
-`server/public/datasets`. Configure durable dataset storage before relying on
-uploads surviving a restart/redeployment. Health Literacy media already uses
-MongoDB/GridFS. The deployment runner does not delete or migrate database data.
+New CSV uploads store their original bytes in MongoDB/GridFS in the separate
+`dataset_files.files` and `dataset_files.chunks` collections. Dataset metadata
+references the verified original through `original_file`; imported report rows
+and model results remain in their existing collections. No Render persistent
+disk or additional file-hosting service is needed for these originals. Files
+consume the existing MongoDB storage allowance.
+
+CSV parsing, schema/date/blank-row checks run before persistent file creation.
+The default upload limit is 25 MiB, configurable with
+`HEALTHPH_DATASET_MAX_UPLOAD_MB` (a positive integer). Original bytes are preserved,
+including their original line endings; normalization affects the imported rows.
+Uploads and downloads use bounded file reads; parsing still uses pandas and
+therefore needs memory proportional to the uploaded data.
+
+The existing authenticated download route retains its owner/SUPERADMIN checks
+and streams the CSV as a private attachment. Deletion removes the referenced
+original, imported social-media entries, and dataset metadata. Queued/processing
+datasets must finish before deletion. Cleanup failures leave a retryable
+`DELETING` record. Delete-all operates on its initial dataset snapshot and does
+not drop GridFS buckets or delete concurrent new uploads or Health Literacy media.
+
+Health Literacy media shares verified GridFS upload/read-back operations while
+retaining its own media validation, permissions, bucket, and delivery routes.
+
+Existing disk-only uploads are **not automatically migrated or deleted**.
+Their records and saved analytics remain intact; the original download returns
+a clear 404 until that original is transferred into GridFS. Re-uploading creates
+a separate dataset and report entries, so avoid re-uploading the same reports
+alongside existing processed data merely to recover a download. Any transfer of
+existing originals should be a separate, explicit maintenance operation.
+
+After deployment, upload a small valid CSV, download it and compare its bytes,
+then redeploy and confirm it still downloads. Verify ownership restrictions,
+invalid/oversized CSV rejection, and dataset deletion. The deployment scripts
+do not delete or migrate database data.

@@ -1,22 +1,22 @@
 from uuid import uuid4
 import logging
 import json
-import os
-from pathlib import Path
-import shutil
 import pymongo
 from typing_extensions import Annotated
 import pandas as pd
 import math
 
 from bson import ObjectId
+from bson.errors import InvalidId
 from fastapi import BackgroundTasks, Depends, HTTPException, UploadFile, status
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import JSONResponse
+from gridfs import NoFile
 
 from config.database import (
     user_collection,
     dataset_collection,
     analytics_entries_collection,
+    db,
 )
 from middleware.requireAuth import require_auth
 from middleware.requireRole import require_role
@@ -28,7 +28,9 @@ from helpers.datasetImportHelpers import (
     is_template_dataset,
     normalize_dataset_dates,
     validate_dataset_required_values,
+    dataset_upload_limit_bytes,
 )
+from helpers.fileStorageHelpers import GridFSFileStore, safe_filename, file_download_response
 from helpers.analyticsEntryHelpers import (
     build_social_media_analytics_entries,
     get_valid_analytics_entries,
@@ -43,10 +45,12 @@ from helpers.processingJobHelpers import (
 
 from collections import Counter, defaultdict
 
-# Folder to store datasets
-datasets_folder = Path("public/datasets")
+DATASET_FILE_BUCKET = "dataset_files"
+logger = logging.getLogger(__name__)
 
-annotated_datasets_folder = Path("public/annotated_datasets")
+
+def get_dataset_file_store():
+    return GridFSFileStore(db, DATASET_FILE_BUCKET)
 
 def run_dataset_processing_job(dataset_id: str, job_id: str):
     object_id = ObjectId(dataset_id)
@@ -259,18 +263,10 @@ route     POST api/datasets/upload
 """
 
 
-async def upload_dataset(
-    background_tasks: BackgroundTasks,
+def upload_dataset(
     file: UploadFile,
     current_user: Annotated[dict, Depends(require_role(["Admin", "SUPERADMIN"]))],
 ):
-    # Check if user is an admin or superadmin
-    """if not is_admin.result:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Not authorized to upload a dataset.",
-        ) """
-
     dataset_data = {"user_id": str(current_user["_id"])}
 
     to_encode = dict(dataset_data).copy()
@@ -290,41 +286,30 @@ async def upload_dataset(
             detail="Failed to upload dataset",
         )
 
-    # Create uploads destination folder if it not exists
-    os.makedirs(datasets_folder, exist_ok=True)
-
-    filename = file.filename
-
-    original_filename = filename
-
-    filename = f"{(round(get_ph_datetime().timestamp() * 1000))}-{filename}"
-
-    file_size = file.size
-
-    content_type = file.content_type
-
-    # Check if file is a csv file
-    if content_type != "text/csv":
+    original_filename = safe_filename(file.filename)
+    if not original_filename.lower().endswith(".csv"):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid file type",
+            detail="Please select a CSV file.",
         )
 
-    full_path = datasets_folder / filename
-
-    contents = await file.read()
-
-    with open(full_path, "wb") as f:
-        f.write(contents)
+    source = file.file
+    source.seek(0, 2)
+    file_size = source.tell()
+    source.seek(0)
+    max_bytes = dataset_upload_limit_bytes()
+    if file_size > max_bytes:
+        raise HTTPException(413, f"CSV file exceeds the {max_bytes // (1024 * 1024)} MiB upload limit.")
 
     try:
-        raw_dataset_df = pd.read_csv(full_path, dtype=str, keep_default_na=False)
+        raw_dataset_df = pd.read_csv(source, dtype=str, keep_default_na=False)
     except pd.errors.EmptyDataError:
-        os.remove(full_path)
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="CSV file is empty",
         )
+    except (pd.errors.ParserError, UnicodeDecodeError) as error:
+        raise HTTPException(400, "Unable to read this CSV. Save it as a UTF-8 CSV and try again.") from error
     
     # Check if there is missing headers
     raw_dataset_df.columns = [
@@ -338,7 +323,6 @@ async def upload_dataset(
     ]
 
     if missing_headers:
-        os.remove(full_path)
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"Missing required columns: {', '.join(missing_headers)}",
@@ -351,7 +335,6 @@ async def upload_dataset(
     ]
 
     if unexpected_headers:
-        os.remove(full_path)
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"Unexpected columns: {', '.join(unexpected_headers)}",
@@ -368,7 +351,6 @@ async def upload_dataset(
     raw_dataset_df = raw_dataset_df.fillna("")
 
     if raw_dataset_df.empty:
-        os.remove(full_path)
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="CSV file has no data rows.",
@@ -376,7 +358,6 @@ async def upload_dataset(
 
     # Check if uploaded is same as template
     if is_template_dataset(raw_dataset_df):
-        os.remove(full_path)
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Please replace all sample template rows with real scraped data before uploading.",
@@ -386,7 +367,6 @@ async def upload_dataset(
         validate_dataset_required_values(raw_dataset_df)
         raw_dataset_df = normalize_dataset_dates(raw_dataset_df)
     except ValueError as error:
-        os.remove(full_path)
         raise HTTPException(status_code=400, detail=str(error)) from error
 
     # count rows
@@ -412,15 +392,16 @@ async def upload_dataset(
         orient="records"
     )
 
-    # Insert metadata
+    dataset_id = ObjectId()
+    filename = f"{dataset_id}-{original_filename}"
     to_encode.update(
         {
+            "_id": dataset_id,
             "user_name": f"{user_data['first_name']} {user_data['last_name']}",
             "filename": filename,
             "original_filename": original_filename,
             "file_size": file_size,
             "num_of_rows": num_of_rows,
-            "analytics_entry_count": 0,
             "languages": languages,
             "language_counts": language_counts,
             "location_language_counts": location_language_counts,
@@ -438,33 +419,50 @@ async def upload_dataset(
         }
     )
 
-    new_dataset = dataset_collection.insert_one(dict(to_encode))
-
-    if not new_dataset:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Failed to upload dataset",
-        )
-
     analytics_entries = get_valid_analytics_entries(
         build_social_media_analytics_entries(
             raw_dataset_df=raw_dataset_df,
-            dataset_id=new_dataset.inserted_id,
+            dataset_id=dataset_id,
             uploaded_by=user_data["_id"],
         )
     )
 
-    if analytics_entries:
-        analytics_entries_collection.insert_many(analytics_entries)
+    if len(analytics_entries) != num_of_rows:
+        raise HTTPException(400, "Some CSV rows could not be imported. Check their IDs, text and dates.")
+    to_encode["analytics_entry_count"] = len(analytics_entries)
 
-    dataset_collection.update_one(
-        {"_id": new_dataset.inserted_id},
-        {
-            "$set": {
-                "analytics_entry_count": len(analytics_entries),
-            }
-        },
-    )
+    source.seek(0)
+    store = get_dataset_file_store()
+    try:
+        original_file = store.upload(
+            source, original_filename, "text/csv", max_bytes=max_bytes,
+            metadata={"dataset_id": str(dataset_id), "uploaded_by": to_encode["user_id"]},
+        )
+    except HTTPException:
+        raise
+    except Exception as error:
+        logger.error("Dataset file upload failed (%s)", type(error).__name__)
+        raise HTTPException(503, "Unable to save the original CSV. Please try again.") from error
+    to_encode["original_file"] = original_file
+    try:
+        # Publish the dataset only after its original and all imported rows exist.
+        analytics_entries_collection.insert_many(analytics_entries)
+        dataset_collection.insert_one(dict(to_encode))
+    except Exception as error:
+        try:
+            # An acknowledged timeout may still have committed the final insert.
+            published = dataset_collection.find_one({"_id": dataset_id})
+            if not published:
+                analytics_entries_collection.delete_many({"dataset_id": str(dataset_id), "source_type": "social_media"})
+                store.delete(original_file["fileId"])
+            elif published.get("original_file") != original_file:
+                raise RuntimeError("Dataset reference changed during upload")
+            else:
+                return JSONResponse(status_code=200, content={"message": "Dataset uploaded successfully"})
+        except Exception as cleanup_error:
+            logger.error("Dataset upload cleanup deferred for %s (%s)", dataset_id, type(cleanup_error).__name__)
+        logger.error("Dataset import failed for %s (%s)", dataset_id, type(error).__name__)
+        raise HTTPException(503, "Unable to complete the dataset upload. Please try again.") from error
 
     return JSONResponse(
         status_code=status.HTTP_200_OK,
@@ -504,6 +502,9 @@ async def process_dataset(
             detail="Only raw datasets can be processed.",
         )
     
+    if dataset_data.get("dataset_status") == "DELETING":
+        raise HTTPException(409, "This dataset is being deleted.")
+
     if dataset_data.get("dataset_status") in ["QUEUED", "PROCESSING"]:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -512,7 +513,7 @@ async def process_dataset(
     
     job = new_processing_job()
     queued = dataset_collection.update_one(
-        {"_id": ObjectId(id), "dataset_type": "RAW", "dataset_status": {"$nin": ["QUEUED", "PROCESSING"]}},
+        {"_id": ObjectId(id), "dataset_type": "RAW", "dataset_status": {"$nin": ["QUEUED", "PROCESSING", "DELETING"]}},
         {
             "$set": {
                 "dataset_status": "QUEUED",
@@ -536,13 +537,13 @@ async def process_dataset(
 
 
 """
-@desc     Download a single dataset by filename
-route     GET api/datasets/download/{filename}
+@desc     Download an original CSV by dataset ID
+route     GET api/datasets/download/{id}
 @access   Private
 """
 
 
-async def download_dataset(
+def download_dataset(
     id: str,
     current_user: Annotated[dict, Depends(require_role(["Admin", "SUPERADMIN"]))],
 
@@ -575,29 +576,28 @@ async def download_dataset(
                 detail="Not authorized to download this dataset.",
             )
 
-    filename = dataset_data["filename"]
-
-    # Check if dataset is RAW or ANNOTATED dataset
-    if dataset_data["dataset_type"] == "RAW":
-        full_path = datasets_folder / filename
-    elif dataset_data["dataset_type"] == "ANNOTATED":
-        full_path = annotated_datasets_folder / filename
-
-    # full_path = datasets_folder / filename
-
-    if not os.path.isfile(full_path):
-        return {"message": f"File {filename} not found."}
-
-    with open(full_path, "rb") as f:
-        file_data = f.read()
-
-    response = FileResponse(
-        full_path, media_type="application/octet-stream", filename=filename
+    if dataset_data.get("dataset_status") == "DELETING":
+        raise HTTPException(409, "This dataset is being deleted.")
+    original_file = dataset_data.get("original_file") or {}
+    if not original_file.get("fileId"):
+        raise HTTPException(404, "The original CSV is unavailable for this older upload. Please contact your administrator.")
+    try:
+        stored = get_dataset_file_store().open(original_file["fileId"])
+    except (NoFile, InvalidId, ValueError, TypeError) as error:
+        raise HTTPException(404, "The original CSV could not be found.") from error
+    except pymongo.errors.PyMongoError as error:
+        raise HTTPException(503, "Unable to download the original CSV. Please try again.") from error
+    metadata = stored.metadata or {}
+    if (
+        metadata.get("dataset_id") != str(dataset_data["_id"]) or not metadata.get("verified")
+        or stored.length != original_file.get("size")
+        or metadata.get("sha256") != original_file.get("sha256")
+    ):
+        stored.close()
+        raise HTTPException(404, "The original CSV could not be verified.")
+    return file_download_response(
+        stored, dataset_data.get("original_filename") or stored.filename, "text/csv",
     )
-
-    response.headers["Content-Disposition"] = f'attachment; filename="{filename}"'
-
-    return response
 
 
 """
@@ -669,7 +669,36 @@ route     DELETE api/datasets/{id}
 """
 
 
-async def delete_dataset(
+def _delete_dataset_record(dataset_data):
+    object_id = dataset_data["_id"]
+    # Claim before cleanup so processing cannot start midway through deletion.
+    claimed = dataset_collection.find_one_and_update(
+        {"_id": object_id, "dataset_status": {"$nin": ["QUEUED", "PROCESSING"]}},
+        {"$set": {"dataset_status": "DELETING"}},
+        return_document=pymongo.ReturnDocument.AFTER,
+    )
+    if not claimed:
+        raise HTTPException(409, "This dataset is queued or processing. Wait for processing to finish before deleting it.")
+    try:
+        original_file = claimed.get("original_file") or {}
+        if original_file.get("fileId"):
+            store = get_dataset_file_store()
+            try:
+                with store.open(original_file["fileId"]) as stored:
+                    if (stored.metadata or {}).get("dataset_id") != str(object_id):
+                        raise ValueError("Original file belongs to a different dataset")
+            except NoFile:
+                pass  # A previous deletion attempt may already have removed it.
+            store.delete(original_file["fileId"])
+        analytics_entries_collection.delete_many({"dataset_id": str(object_id), "source_type": "social_media"})
+        dataset_collection.delete_one({"_id": object_id, "dataset_status": "DELETING"})
+    except Exception as error:
+        # Keep the reference until every cleanup step succeeds; retry is safe.
+        logger.error("Dataset deletion incomplete for %s (%s)", object_id, type(error).__name__)
+        raise HTTPException(503, "Dataset deletion could not finish. Please retry.") from error
+
+
+def delete_dataset(
     id: str,
     current_user: Annotated[
         dict,
@@ -704,38 +733,13 @@ async def delete_dataset(
                 detail="Not authorized to delete this dataset.",
             )
 
-    deleted_dataset = dataset_collection.find_one_and_delete(
-        {"_id": ObjectId(id)}
-    )
-
-    if not deleted_dataset:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Failed to delete dataset.",
-        )
-
-    analytics_entries_collection.delete_many(
-        {
-            "dataset_id": id,
-            "source_type": "social_media",
-        }
-    )
-
-    # Check if deleted dataset is RAW or ANNOTATED dataset
-    if deleted_dataset["dataset_type"] == "RAW":
-        full_path = datasets_folder / dataset_data["filename"]
-    elif deleted_dataset["dataset_type"] == "ANNOTATED":
-        full_path = annotated_datasets_folder / dataset_data["filename"]
-
-    # Remove dataset from directory
-    if os.path.exists(full_path):
-        os.remove(full_path)
+    _delete_dataset_record(dataset_data)
 
     return JSONResponse(
         status_code=status.HTTP_200_OK,
         content={
             "message": "Dataset deleted successfully",
-            "dataset": individual_dataset(deleted_dataset),
+            "dataset": individual_dataset(dataset_data),
         },
     )
 
@@ -747,43 +751,21 @@ route     DELETE api/datasets/all-datasets
 """
 
 
-async def delete_all_datasets(
+def delete_all_datasets(
     current_user: Annotated[
         dict,
         Depends(require_role(["SUPERADMIN"])),
     ]
 ):  
     datasets_to_delete = list(
-        dataset_collection.find(
-            {},
-            {"_id": 1},
-        )
+        dataset_collection.find({}, {"_id": 1, "dataset_status": 1})
     )
 
-    dataset_ids = [
-        str(dataset["_id"])
-        for dataset in datasets_to_delete
-    ]
-
-    dataset_collection.delete_many({})
-
-    if dataset_ids:
-        analytics_entries_collection.delete_many(
-            {
-                "dataset_id": {"$in": dataset_ids},
-                "source_type": "social_media",
-            }
-        )
-
-    if os.path.exists(datasets_folder):
-        shutil.rmtree("public/datasets")
-
-        os.makedirs(datasets_folder, exist_ok=True)
-
-    if os.path.exists(annotated_datasets_folder):
-        shutil.rmtree("public/annotated_datasets")
-
-        os.makedirs(annotated_datasets_folder, exist_ok=True)
+    if any(dataset.get("dataset_status") in {"QUEUED", "PROCESSING"} for dataset in datasets_to_delete):
+        raise HTTPException(409, "Some datasets are queued or processing. Wait for processing to finish before deleting all datasets.")
+    # Snapshot only: never drop the bucket or delete files from concurrent uploads.
+    for dataset in datasets_to_delete:
+        _delete_dataset_record(dataset)
 
     return JSONResponse(
         status_code=status.HTTP_200_OK,

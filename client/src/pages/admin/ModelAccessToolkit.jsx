@@ -615,6 +615,7 @@ const DataManagement = () => {
     const user = useSelector((state) => state.auth.user);
 
     const dataManagementPrintRef = useRef(null);
+    const [downloadError, setDownloadError] = useState("");
     const printRequestRef = useRef(null);
     const printMountedRef = useRef(true);
     const printLockRef = useRef(false);
@@ -1249,15 +1250,20 @@ const DataManagement = () => {
 
     /* ACTION HANDLERS */
     const handleDownloadDataset = async ({ id, filename }) => {
+        setDownloadError("");
         try {
             const blob = await downloadDataset(id).unwrap();
             downloadBlob(blob, filename || "dataset.csv");
+            return "";
         } catch (error) {
-            console.error("Failed to download dataset", error);
+            const message = getRequestErrorMessage(error, "Unable to download the dataset. Please try again.");
+            setDownloadError(message);
+            return message;
         }
     };
 
     const openPreviewModal = (dataset) => {
+        setDownloadError("");
         setPreviewModalData({
             id: dataset.id,
             filename: dataset.original_filename || dataset.filename || "Dataset",
@@ -1307,7 +1313,7 @@ const DataManagement = () => {
                 console.error("Failed to record deletion activity", activityError);
             }
         } catch (error) {
-            setDeleteError("Failed to delete dataset. Please try again.");
+            setDeleteError(getRequestErrorMessage(error, "Failed to delete dataset. Please try again."));
             console.error("Failed to delete dataset", error);
         }
     };
@@ -1332,10 +1338,14 @@ const DataManagement = () => {
         try {
             if (bulkActionType === "download") {
                 for (const dataset of selectedDatasets) {
-                    await handleDownloadDataset({
+                    const error = await handleDownloadDataset({
                         id: dataset.id,
-                        filename: dataset.filename,
+                        filename: dataset.original_filename || dataset.filename,
                     });
+                    if (error) {
+                        setBulkActionError(error);
+                        return;
+                    }
                 }
 
                 activityEntry = `Downloaded ${selectedDatasets.length} datasets`;
@@ -1379,7 +1389,7 @@ const DataManagement = () => {
                 }
             }
         } catch (error) {
-            setBulkActionError("Bulk action failed. Please try again.");
+            setBulkActionError(getRequestErrorMessage(error, "Bulk action failed. Please try again."));
             console.error("Bulk action failed", error);
         }
     };
@@ -1788,6 +1798,7 @@ const DataManagement = () => {
                                         <option value="PROCESSING">Processing</option>
                                         <option value="PROCESSED">Processed</option>
                                         <option value="FAILED">Failed</option>
+                                        {dataSourceView === "social_media" && <option value="DELETING">Deleting</option>}
                                     </ToolbarSelect>
                                 </label>
                             </div>
@@ -1804,6 +1815,12 @@ const DataManagement = () => {
             {printError && (
                 <p role="alert" className="mb-[16px] rounded-[8px] border border-[#FCA5A5] bg-[#FEF2F2] px-[12px] py-[10px] text-sm text-[#B42318]">
                     {printError}
+                </p>
+            )}
+
+            {downloadError && dataSourceView === "social_media" && !previewModalActive && !bulkActionModalActive && (
+                <p role="alert" className="mb-[16px] rounded-[8px] border border-[#FCA5A5] bg-[#FEF2F2] px-[12px] py-[10px] text-sm text-[#B42318]">
+                    {downloadError}
                 </p>
             )}
 
@@ -2583,6 +2600,10 @@ const DatasetStatusBadge = ({ status }) => {
             backgroundColor: "#FEF3C7",
             color: "#D97706",
         },
+        DELETING: {
+            backgroundColor: "#FFEDD5",
+            color: "#9A3412",
+        },
         PROCESSED: {
             backgroundColor: "#D1FAE5",
             color: "#059669",
@@ -2696,6 +2717,13 @@ const DatasetPreviewModal = ({
     onDelete,
     onProcess,
 }) => {
+    const [downloadError, setDownloadError] = useState("");
+    const [isDownloading, setIsDownloading] = useState(false);
+    const handleDownload = async () => {
+        setIsDownloading(true);
+        setDownloadError(await onDownload());
+        setIsDownloading(false);
+    };
     const columns = data.preview_headers;
     const status = String(data.dataset_status || "").toUpperCase();
 
@@ -2729,6 +2757,10 @@ const DatasetPreviewModal = ({
             text: "Dataset processing failed. Review the error below or retry processing.",
             className: "border-[#FCA5A5] bg-[#FEF2F2] text-[#B42318]",
         },
+        DELETING: {
+            text: "Dataset deletion has started. If it did not finish, retry Delete.",
+            className: "border-[#FED7AA] bg-[#FFF7ED] text-[#9A3412]",
+        },
     };
 
     const currentStatusMessage = statusMessage[status];
@@ -2761,6 +2793,11 @@ const DatasetPreviewModal = ({
                 </div>
 
                 <div className="min-h-0 flex-1 overflow-y-auto p-[20px]">
+                    {downloadError && (
+                        <p role="alert" className="mb-[16px] rounded-[8px] border border-[#FCA5A5] bg-[#FEF2F2] px-[12px] py-[10px] text-sm text-[#B42318]">
+                            {downloadError}
+                        </p>
+                    )}
                     <div className="mb-[16px] flex flex-col gap-[8px] rounded-[8px] border border-[#E5E5E5] bg-[#F8FAFC] px-[12px] py-[10px] text-sm sm:flex-row sm:items-center">
                         <span className="text-gray-500">Status:</span>
                         <DatasetStatusBadge status={data.dataset_status} />
@@ -2829,9 +2866,10 @@ const DatasetPreviewModal = ({
                     <button
                         type="button"
                         className="prod-btn-base prod-btn-secondary"
-                        onClick={onDownload}
+                        onClick={handleDownload}
+                        disabled={isDownloading}
                     >
-                        Download
+                        {isDownloading ? "Downloading..." : "Download"}
                     </button>
                     {canProcess && (
                         <button
