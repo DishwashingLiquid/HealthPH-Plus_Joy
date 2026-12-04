@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSelector } from "react-redux";
 
 import {
@@ -14,7 +14,7 @@ import {
   useRunRegionalAlertEvaluationMutation,
 } from "../../../features/api/diseaseWatchFeedSlice";
 import RecentAlertsTab from "./RecentAlertsTab";
-import SendAlertModal from "./SendAlertModal";
+import AlertSettingsModal from "./AlertSettingsModal";
 import RegionalCoverageTab from "./RegionalCoverageTab";
 import UserAnalyticsTab from "./UserAnalyticsTab";
 import { buildRecentAlerts } from "./recentAlerts";
@@ -38,7 +38,7 @@ const STATIC_SUMMARY_CARDS = [
   },
   {
     title: "Early Warning",
-    subtitle: "Submitted symptoms support early awareness; they are not confirmed diagnoses",
+    subtitle: "Submitted symptoms support early awareness; not confirmed diagnoses",
     icon: EarlyWarning,
     iconColor: "#f59e0b",
   },
@@ -77,24 +77,26 @@ const EMPTY_USER_ANALYTICS = {
 };
 
 const renderTopMetricCards = () => (
-  <div className="grid grid-cols-1 gap-[20px] md:grid-cols-3">
+  <div className="grid grid-cols-1 gap-[10px] lg:grid-cols-3">
     {STATIC_SUMMARY_CARDS.map((card) => (
       <section
         key={card.title}
-        className="min-h-[182px] rounded-[10px] bg-[#F8FAFC] px-[20px] py-[20px] text-center"
+        className="flex min-h-[96px] min-w-0 items-center gap-[12px] rounded-[12px] border border-[#E5E5E5] bg-white p-[14px]"
       >
         <div
-          className="mx-auto flex h-[48px] w-[48px] items-center justify-center"
+          className="flex h-[32px] w-[32px] shrink-0 items-center justify-center"
           style={{ color: card.iconColor }}
         >
-          <card.icon aria-hidden="true" className="h-[40px] w-[40px]" />
+          <card.icon aria-hidden="true" className="h-[28px] w-[28px]" />
         </div>
-        <h2 className="mt-[12px] text-[18px] font-medium leading-[24px] text-gray-900">
-          {card.title}
-        </h2>
-        <p className="mt-[8px] text-[16px] leading-[24px] text-[#5B7294]">
-          {card.subtitle}
-        </p>
+        <div className="min-w-0">
+          <h2 className="text-[14px] font-semibold leading-[20px] text-gray-800">
+            {card.title}
+          </h2>
+          <p className="mt-[4px] text-[12px] leading-[18px] text-gray-500">
+            {card.subtitle}
+          </p>
+        </div>
       </section>
     ))}
   </div>
@@ -107,8 +109,12 @@ export default function DiseaseWatchFeed() {
     "recent-alerts",
   );
   const [selectedRegions, setSelectedRegions] = useState([]);
-  const [isSendAlertOpen, setIsSendAlertOpen] = useState(false);
+  const [isAlertSettingsOpen, setIsAlertSettingsOpen] = useState(false);
   const [evaluationFeedback, setEvaluationFeedback] = useState(null);
+  const [reviewedResults, setReviewedResults] = useState({ dashboard: undefined, history: undefined });
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [refreshError, setRefreshError] = useState("");
+  const refreshLock = useRef(false);
   const user = useSelector((state) => state.auth.user);
   const [accessDenied, setAccessDenied] = useState(false);
   const canView = hasDiseaseWatchFeedAccess(user) && !accessDenied;
@@ -136,20 +142,38 @@ export default function DiseaseWatchFeed() {
   const { data: regionalAlertsResponse, error: regionalAlertsError, isLoading: isHistoryLoading, isFetching: isHistoryFetching, refetch: refetchRegionalAlerts } =
     useGetRegionalAlertsQuery(undefined, { skip: !canView, pollingInterval: activeTab === "recent-alerts" ? 30000 : 0 });
   const { data: alertSettingsResponse, error: settingsError, isLoading: isSettingsLoading, refetch: refetchAlertSettings } =
-    useGetRegionalAlertSettingsQuery(undefined, { skip: !canView, refetchOnMountOrArgChange: true, pollingInterval: activeTab === "recent-alerts" || isSendAlertOpen ? 30000 : 0 });
+    useGetRegionalAlertSettingsQuery(undefined, { skip: !canView, refetchOnMountOrArgChange: true });
   const [saveRegionalAlertSettings, { isLoading: isSavingSettings }] = useSaveRegionalAlertSettingsMutation();
   const [runRegionalAlertEvaluation, { isLoading: isEvaluationRunning }] = useRunRegionalAlertEvaluationMutation();
   const readForbidden = [dashboardError, regionalAlertsError, settingsError].some((error) => error?.status === 403);
-  const canSendAlert = canView && !readForbidden && !settingsError && !isSettingsLoading && hasSavedAlertSettings(alertSettingsResponse?.item);
+  const canManageAlertSettings = canView && !readForbidden && !settingsError && !isSettingsLoading && hasSavedAlertSettings(alertSettingsResponse?.item);
 
   useEffect(() => {
     if (readForbidden) setAccessDenied(true);
   }, [readForbidden]);
 
+  // First successful responses are shown immediately. Subsequent background
+  // checks update the query cache, but only an explicit refresh replaces this view.
+  useEffect(() => {
+    setReviewedResults((current) => {
+      const dashboard = current.dashboard ?? dashboardResponse;
+      const history = current.history ?? regionalAlertsResponse;
+      return dashboard === current.dashboard && history === current.history
+        ? current : { dashboard, history };
+    });
+  }, [dashboardResponse, regionalAlertsResponse]);
+
+  const newAlertCount = useMemo(() => {
+    if (!reviewedResults.history) return 0;
+    const displayedIds = new Set(reviewedResults.history.items.map(({ id }) => id));
+    return new Set((regionalAlertsResponse?.items || [])
+      .filter(({ id }) => id && !displayedIds.has(id))
+      .map(({ id }) => id)).size;
+  }, [reviewedResults.history, regionalAlertsResponse]);
 
   const alerts = useMemo(
-    () => buildRecentAlerts(dashboardResponse?.items || []),
-    [dashboardResponse]
+    () => buildRecentAlerts(reviewedResults.dashboard?.items || []),
+    [reviewedResults.dashboard]
   );
   const regionUserData = useMemo(
     () => dashboardResponse?.regionalCoverage || [],
@@ -174,10 +198,11 @@ export default function DiseaseWatchFeed() {
   const isRegionalCoverageLoading = isDashboardLoading;
 
   const handleSaveAlertSettings = async (form) => {
-    if (!canSendAlert) return;
+    if (!canManageAlertSettings) return;
     try {
       await saveRegionalAlertSettings(form).unwrap();
-      setIsSendAlertOpen(false);
+      setIsAlertSettingsOpen(false);
+      await refreshRegionalAlertData();
     } catch (error) {
       if (error?.status === 403) setAccessDenied(true);
       throw error;
@@ -185,21 +210,38 @@ export default function DiseaseWatchFeed() {
   };
 
   const refreshRegionalAlertData = async () => {
-    await Promise.allSettled([
-      refetchDashboard(),
-      refetchAlertSettings(),
-      refetchRegionalAlerts(),
-    ]);
+    if (refreshLock.current) return;
+    refreshLock.current = true;
+    setIsRefreshing(true);
+    setRefreshError("");
+    try {
+      const [dashboard, settings, history] = await Promise.allSettled([
+        refetchDashboard().unwrap(),
+        refetchAlertSettings().unwrap(),
+        refetchRegionalAlerts().unwrap(),
+      ]);
+      setReviewedResults((current) => ({
+        dashboard: dashboard.status === "fulfilled" ? dashboard.value : current.dashboard,
+        history: history.status === "fulfilled" ? history.value : current.history,
+      }));
+      const failed = [[dashboard, "self-reports"], [settings, "alert settings"], [history, "alert history"]]
+        .filter(([result]) => result.status === "rejected")
+        .map(([, label]) => label);
+      if (failed.length) setRefreshError(`Unable to refresh ${failed.join(", ")}. Previously loaded data is kept for those sections.`);
+    } finally {
+      refreshLock.current = false;
+      setIsRefreshing(false);
+    }
   };
 
   const handleRunEvaluation = async () => {
-    if (!canSendAlert || !alertSettingsResponse.item.enabled) return;
+    if (!canManageAlertSettings || !alertSettingsResponse.item.enabled) return;
     setEvaluationFeedback(null);
     try {
       await runRegionalAlertEvaluation().unwrap();
       setEvaluationFeedback({
         type: "success",
-        message: "Reports checked. Alert history is up to date.",
+        message: "Report evaluation completed.",
       });
     } catch (requestError) {
       if (requestError?.status === 403) setAccessDenied(true);
@@ -227,8 +269,7 @@ export default function DiseaseWatchFeed() {
         </p>
       </div>
 
-      {isDashboardFetching && !isDashboardLoading && <p className="text-xs text-gray-500">Refreshing report results...</p>}
-      {activeTab !== "recent-alerts" && renderTopMetricCards()}
+      {renderTopMetricCards()}
 
       <div className="bg-white rounded-[12px] border border-[#E5E5E5] p-[12px]">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-[8px] bg-[#F5F5F5] rounded-[10px] p-[6px]">
@@ -253,26 +294,31 @@ export default function DiseaseWatchFeed() {
         {activeTab === "recent-alerts" && (
           <RecentAlertsTab
             alerts={alerts}
-            sentAlerts={regionalAlertsResponse?.items || []}
-            canSendAlert={canSendAlert}
+            sentAlerts={reviewedResults.history?.items || []}
+            canManageAlertSettings={canManageAlertSettings && !isRefreshing}
+            onRefresh={refreshRegionalAlertData}
+            isRefreshing={isRefreshing}
+            refreshDisabled={isEvaluationRunning || isSavingSettings}
+            refreshError={refreshError}
+            newAlertCount={newAlertCount}
             settingsErrorMessage={settingsError ? getRequestErrorMessage(settingsError, "Failed to load saved alert settings.") : !isSettingsLoading && !hasSavedAlertSettings(alertSettingsResponse?.item) ? "Saved alert settings are unavailable." : ""}
             isSettingsLoading={isSettingsLoading}
             onRetrySettings={refetchAlertSettings}
-            onSendAlert={() => setIsSendAlertOpen(true)}
+            onOpenAlertSettings={() => setIsAlertSettingsOpen(true)}
             alertSettings={alertSettingsResponse?.item}
             onRunEvaluation={handleRunEvaluation}
             isEvaluationRunning={isEvaluationRunning}
             evaluationFeedback={evaluationFeedback}
-            hasReportsData={dashboardResponse !== undefined}
-            hasHistoryData={regionalAlertsResponse !== undefined}
+            hasReportsData={reviewedResults.dashboard !== undefined}
+            hasHistoryData={reviewedResults.history !== undefined}
             isReportsLoading={isDashboardLoading}
             isReportsFetching={isDashboardFetching}
             isHistoryLoading={isHistoryLoading}
             isHistoryFetching={isHistoryFetching}
             reportsErrorMessage={dashboardError ? getRequestErrorMessage(dashboardError, "Failed to load processed reports.") : ""}
             historyErrorMessage={regionalAlertsError ? getRequestErrorMessage(regionalAlertsError, "Failed to load alert history.") : ""}
-            onRetryReports={refetchDashboard}
-            onRetryHistory={refetchRegionalAlerts}
+            onRetryReports={refreshRegionalAlertData}
+            onRetryHistory={refreshRegionalAlertData}
           />
         )}
         {activeTab === "regional-coverage" && (
@@ -308,9 +354,9 @@ export default function DiseaseWatchFeed() {
           />
         )}
       </div>
-      {isSendAlertOpen && canSendAlert && (
-        <SendAlertModal
-          onClose={() => setIsSendAlertOpen(false)}
+      {isAlertSettingsOpen && canManageAlertSettings && (
+        <AlertSettingsModal
+          onClose={() => setIsAlertSettingsOpen(false)}
           onSave={handleSaveAlertSettings}
           isSaving={isSavingSettings}
           settings={alertSettingsResponse?.item}

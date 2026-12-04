@@ -35,6 +35,6 @@ export const getRunEvaluationControlState = (settings, isRunning = false) => {
     enabled,
     disabled: !enabled || isRunning,
     intervalMinutes: available ? settings.intervalMinutes : null,
-    helperText: !available ? "Saved alert settings are unavailable. Load settings before checking reports." : enabled ? "" : "Turn on automatic alerts in Set Up Alerts before checking reports.",
+    helperText: !available ? "Saved alert settings are unavailable. Load settings before checking reports." : enabled ? "" : "Turn on automatic alerts in Alert Settings before checking reports.",
   };
 };

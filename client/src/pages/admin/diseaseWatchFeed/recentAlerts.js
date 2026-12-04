@@ -7,16 +7,9 @@ export const buildRecentAlerts = (reports) => reports.map((report) => {
   return {
     id: report.id,
     disease: report.diseaseLabels.join(", ") || "No disease detected",
+    hasDiseaseSignals: report.diseaseLabels.length > 0,
     region: locationLabel,
-    type: "Processed Self-Report",
     timestamp: report.createdAt,
     summary: `Report includes ${symptoms} in ${locationLabel}.`,
-    summarySegments: [
-      { type: "text", value: "Report includes " },
-      { type: "entity", label: symptoms, tone: "symptom" },
-      { type: "text", value: " in " },
-      { type: "entity", label: locationLabel, tone: "location" },
-      { type: "text", value: "." },
-    ],
   };
 });

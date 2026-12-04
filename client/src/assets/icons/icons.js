@@ -17,6 +17,7 @@ export { default as Database } from "./database.svg?react";
 export { default as Document } from "./document.svg?react";
 export { default as Download } from "./download.svg?react";
 export { default as EarlyWarning } from "./early-warning.svg?react";
+export { default as Edit } from "./edit.svg?react";
 export { default as Error } from "./error.svg?react";
 export { default as Eye } from "./eye.svg?react";
 export { default as EyeSlash } from "./eye-slash.svg?react";
