@@ -14,3 +14,4 @@ docs/mobile-backend/live/
 /services/sentiment-analysis-service/model/
 .DS_Store
 .runtime/
+.env_shortcuts

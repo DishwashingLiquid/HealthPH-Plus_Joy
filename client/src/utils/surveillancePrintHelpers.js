@@ -1,8 +1,12 @@
 import { formatPrintDate } from "./printHelpers";
 import { formatPhDate } from "./dateTimeHelpers";
+import { RESPIRATORY_SYMPTOMS, buildRespiratoryMonitoringRows } from "./respiratoryMonitoringHelpers";
 
-export const buildSurveillancePrintReport = ({ summary, timeLabel, regionLabel, diseaseLabel, user, forecast, forecastPending = false, forecastError = false, generatedAt = new Date().toISOString() }) => {
+export const buildSurveillancePrintReport = ({ summary, timeLabel, regionLabel, diseaseLabel, user, forecast, forecastPending = false, forecastError = false, respiratory, generatedAt = new Date().toISOString() }) => {
     const forecastReady = !forecastPending && !forecastError && forecast?.status === "available";
+    const hasRespiratoryRegion = respiratory?.region && respiratory.region !== "all";
+    const environment = hasRespiratoryRegion && !respiratory.isError && !respiratory.isFetching ? respiratory.environment : null;
+    const respiratoryRows = buildRespiratoryMonitoringRows(summary, environment);
     const totalDetections = summary.disease_label_count;
     const diseaseRows = [
         ["TB", "Tuberculosis"],
@@ -19,7 +23,7 @@ export const buildSurveillancePrintReport = ({ summary, timeLabel, regionLabel, 
 
     return {
         title: "AI Surveillance",
-        subtitle: "Disease Label Detections, Suspected Conditions Percentage, Symptom Frequency and Trend Forecasting",
+        subtitle: "Disease Label Detections, Suspected Conditions Percentage, Symptom Frequency, Respiratory Monitoring and Trend Forecasting",
         generatedAt,
         generatedBy: [user?.first_name, user?.last_name].filter(Boolean).join(" ") || "Unavailable",
         totalLabel: "Matching processed entries",
@@ -36,7 +40,10 @@ export const buildSurveillancePrintReport = ({ summary, timeLabel, regionLabel, 
             "A report may contribute more than one disease label. When an impact is selected, only that label is counted.",
             "Symptom counts include selected self-report symptoms and non-negated extracted symptoms. Each report counts once per symptom. The complete list is included.",
             "Results are limited to the account's permitted regions. Date-only records match Philippine calendar dates covered by the reporting period.",
-            "Respiratory monitoring is unavailable because respiratory rate and cough frequency measurements are not connected.",
+            "Respiratory monitoring counts reports containing cough, shortness of breath or wheezing from both sources, once per symptom per report per day. A report may appear in multiple symptom lines. Partial days follow the selected window.",
+            hasRespiratoryRegion
+                ? `Temperatures are available-hour daily means at ${environment?.reference_location?.name || "the selected region's reference city"}, not a regional average. ${respiratory.isFetching ? "Temperature history was still loading when this report was prepared." : respiratory.isError ? "Temperature history could not be loaded." : "Missing readings remain unavailable."}`
+                : "Select a region to include its reference city's temperature. All-region report counts are still included.",
             forecastReady
                 ? `Observed trend counts follow the selected time range (${formatPrintDate(forecast.display_period_start)} to ${formatPrintDate(forecast.display_period_end)}). Today and boundary days may be partial; dates without observed reports are omitted. Forecast fitting uses ${forecast.history_days} completed days (${formatPhDate(forecast.history_start)} to ${formatPhDate(forecast.history_end)}) behind the scenes. Region and impact filters apply to both. Predictions estimate full-day disease-labelled report counts from both sources, not confirmed cases or outbreak probabilities. Model selection compares historical prediction errors; values may be fractional.`
                 : forecastPending ? "Forecasting was still loading when this report was prepared; predictions are not included."
@@ -55,6 +62,18 @@ export const buildSurveillancePrintReport = ({ summary, timeLabel, regionLabel, 
                 showShare: false,
                 rows: (summary.symptom_counts || []).map(({ symptom, report_count }) => ({ label: symptom, count: report_count })),
             },
+            ...(respiratoryRows.length ? [{
+                title: "Respiratory Monitoring",
+                columns: [
+                    { key: "date", label: "Date", width: 18 },
+                    ...RESPIRATORY_SYMPTOMS.map(({ key, label }) => ({ key, label: `${label} reports`, width: 17, align: "right" })),
+                    { key: "temperature", label: "Average temperature (°C)", width: 18, align: "right" },
+                    { key: "coverage", label: "Day coverage", width: 13 },
+                ],
+                rows: respiratoryRows.map((row) => ({
+                    ...row, date: formatPhDate(row.date), coverage: row.is_partial ? "Partial day" : "Full day",
+                })),
+            }] : []),
             ...(forecastReady ? [{
                 title: "Observed Trend Counts — Selected Time Range",
                 columns: [

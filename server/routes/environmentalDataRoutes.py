@@ -36,8 +36,8 @@ router.add_api_route(
     endpoint=fetch_environmental_period,
     response_model=EnvironmentalHistoryResponse,
     responses=dashboard_errors,
-    summary="Environmental history at an accessible selected map pin",
-    description="Averages of available hourly model estimates in Asia/Manila for 1–30 calendar days, ending now, or a rolling 24-hour window with hours=24. Conditions use the most frequent weather code; wind direction uses a speed-weighted circular mean. Requires the selected pin coordinates and dashboard page/region access. Missing readings remain null; weather and air-quality coverage are reported separately.",
+    summary="Environmental history at an accessible map pin or regional reference city",
+    description="Period averages and daily means of available hourly model estimates in Asia/Manila for 1–30 calendar days, ending now, or a rolling 24-hour window with hours=24. Omit both coordinates to use the region's configured reference city; supply both for a selected map pin. Requires dashboard page/region access. Missing readings remain null; weather and air-quality coverage are reported separately.",
 )
 
 router.add_api_route(

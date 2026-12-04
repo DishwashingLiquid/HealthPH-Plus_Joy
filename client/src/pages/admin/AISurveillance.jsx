@@ -4,10 +4,12 @@ import { useReactToPrint } from "react-to-print";
 
 import SurveillanceMap from "../../components/admin/SurveillanceMap";
 import ForecastTrendChart from "../../components/admin/ForecastTrendChart";
+import RespiratoryMonitoringChart from "../../components/admin/RespiratoryMonitoringChart";
 import LoadingSkeleton, { ChartSkeleton } from "../../components/LoadingSkeleton";
 import SummaryPrintReport from "../../components/admin/SummaryPrintReport";
 import { buildSurveillancePrintReport } from "../../utils/surveillancePrintHelpers";
 import { getRequestErrorMessage } from "../../utils/apiErrorHelpers";
+import { useFetchEnvironmentalHistoryQuery } from "../../features/api/environmentalDataSlice";
 
 import Regions from "../../assets/data/regions.json";
 import RegionsCenter from "../../assets/data/regions_center.json";
@@ -170,6 +172,19 @@ const AISurveillance = () => {
             ? "all"
             : diseaseCode[filters.disease];
 
+    // "All" is still a single region for an account with only one assignment.
+    const respiratoryRegion = selectedRegion === "all" && accessibleRegions.length === 1
+        ? accessibleRegions[0].value : selectedRegion;
+    const respiratoryEnvironment = useFetchEnvironmentalHistoryQuery(
+        { region: respiratoryRegion, ...selectedTimeWindow },
+        {
+            skip: respiratoryRegion === "all" || !respiratoryRegion,
+            refetchOnMountOrArgChange: true,
+            pollingInterval: 600000,
+            skipPollingIfUnfocused: true,
+        },
+    );
+
     const forecastQuery = useFetchOutbreakForecastQuery(
         { region: selectedRegion, disease: selectedDisease, ...selectedTimeWindow },
         {
@@ -218,6 +233,12 @@ const AISurveillance = () => {
             forecast: forecastQuery.currentData,
             forecastPending: forecastQuery.isFetching,
             forecastError: forecastQuery.isError,
+            respiratory: {
+                region: respiratoryRegion,
+                environment: respiratoryEnvironment.isError ? null : respiratoryEnvironment.currentData,
+                isFetching: respiratoryEnvironment.isFetching,
+                isError: respiratoryEnvironment.isError,
+            },
         });
         printLock.current = true;
         printPending.current = true;
@@ -525,13 +546,14 @@ const AISurveillance = () => {
                     <h2 className="text-[18px] font-semibold text-gray-800">
                         Respiratory Monitoring
                     </h2>
-                    <p className="text-sm text-gray-500 mb-[12px]">
-                        Air quality and respiratory metrics with environmental factors.
-                    </p>
-                    <p role="status" className="flex h-[280px] items-center justify-center text-center text-sm text-gray-500">
-                        Respiratory monitoring unavailable: respiratory rate and cough
-                        frequency measurements have not been connected yet.
-                    </p>
+                    <RespiratoryMonitoringChart
+                        region={respiratoryRegion}
+                        summary={surveillanceSummary}
+                        isSummaryFetching={isSummaryFetching}
+                        isSummaryError={isSummaryError}
+                        onRetrySummary={() => refetchSummary()}
+                        environmentQuery={respiratoryEnvironment}
+                    />
                 </div>
 
                 {/* TREND FORECASTING */}

@@ -1,6 +1,6 @@
 """Time-aligned environmental model history; no current-value substitution."""
 import asyncio
-from collections import Counter, OrderedDict
+from collections import Counter, OrderedDict, defaultdict
 from copy import deepcopy
 from datetime import datetime, timedelta
 from math import atan2, cos, degrees, isfinite, radians, sin
@@ -132,6 +132,31 @@ def _aggregate(weather_rows, air_rows):
     }
 
 
+def _daily_series(weather_rows, air_rows, start, end):
+    """Daily means from actual returned samples; never repeat a period average."""
+    weather_days, air_days = defaultdict(list), defaultdict(list)
+    for row in weather_rows:
+        weather_days[row["time"].date()].append(row)
+    for row in air_rows:
+        air_days[row["time"].date()].append(row)
+    fields = ("temperature", "relative_humidity", "us_aqi", "pm25")
+    result = []
+    for offset in range((end.date() - start.date()).days + 1):
+        day = start.date() + timedelta(days=offset)
+        weather, air = weather_days[day], air_days[day]
+        averages = _aggregate(weather, air)
+        result.append({
+            "date": day.isoformat(),
+            **{field: averages[field] for field in fields},
+            "sample_counts": {
+                field: sum(row.get(field) is not None for row in (weather if field in WEATHER_FIELDS else air))
+                for field in fields
+            },
+            "is_partial": day == end.date() or (day == start.date() and bool(start.hour or start.minute or start.second or start.microsecond)),
+        })
+    return result
+
+
 async def _fetch_source(client, url, params, fields, start, end, label):
     try:
         response = await client.get(url, params=params)
@@ -175,6 +200,7 @@ async def fetch_environmental_history(latitude, longitude, days, hours=None):
         "requested_start": start.isoformat(), "requested_end": end.isoformat(),
         "generated_at": end.isoformat(), "data_type": "model_estimate",
         "summary": _aggregate(weather_rows, air_rows),
+        "daily": _daily_series(weather_rows, air_rows, start, end),
         "weather_coverage": weather_coverage, "air_quality_coverage": air_coverage,
     }
     # A retry must be able to recover a failed source immediately.

@@ -98,6 +98,16 @@ class EnvironmentalHistoryCoverage(BaseModel):
     message: str | None
 
 
+class EnvironmentalDailySummary(BaseModel):
+    date: str = Field(description="Philippine calendar date, YYYY-MM-DD.")
+    temperature: float | None
+    relative_humidity: float | None
+    us_aqi: float | None
+    pm25: float | None
+    sample_counts: dict[str, int] = Field(description="Number of available hourly samples used for each mean.")
+    is_partial: bool = Field(description="The selected window covers only part of this calendar day.")
+
+
 class EnvironmentalHistoryResponse(EnvironmentalLocation):
     data_type: Literal["model_estimate"]
     timezone: str
@@ -107,6 +117,7 @@ class EnvironmentalHistoryResponse(EnvironmentalLocation):
     requested_end: str
     generated_at: str
     summary: EnvironmentalPeriodSummary
+    daily: list[EnvironmentalDailySummary] = Field(default_factory=list, description="Per-day means within the requested window; missing values remain null.")
     weather_coverage: EnvironmentalHistoryCoverage
     air_quality_coverage: EnvironmentalHistoryCoverage
     attribution: AirQualityAttribution

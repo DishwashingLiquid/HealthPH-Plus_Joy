@@ -14,8 +14,6 @@ import {
     PieChart,
     Pie,
     Cell,
-    LineChart,
-    Line,
 } from "recharts";
 
 
@@ -34,9 +32,7 @@ import LoadingSkeleton, { ChartSkeleton } from "../../components/LoadingSkeleton
 import useUrlTab from "../../hooks/useUrlTab";
 import { getRegionFromLocation } from "../../utils/locationRegionMap";
 
-import EmptyState from "../../components/admin/EmptyState";
-// Temporarily paused; retain the live implementation for re-enabling later.
-// import NLPSentimentAnalysis from "../../components/admin/NLPSentimentAnalysis";
+import NLPSentimentAnalysis from "../../components/admin/NLPSentimentAnalysis";
 
 import ReactWordCloud from "react-wordcloud";
 import "tippy.js/dist/tippy.css";
@@ -175,7 +171,7 @@ const NLPInsights = () => {
                     onRetryWords={refetchWordSummary}
                 />
             )}
-            {activeTab === "sentiment" && <SentimentAnalysis />}
+            {activeTab === "sentiment" && <NLPSentimentAnalysis printing={printing} />}
             {activeTab === "language" && (
                 <LanguageDetection
                     printing={printing}
@@ -636,159 +632,6 @@ const NamedEntityRecognition = ({
                     Specialist-reviewed annotations are being completed for model training.
                 </p>
             </section>
-        </div>
-    );
-};
-
-const SHOW_SENTIMENT_PREVIEW = false;
-
-const SentimentAnalysis = () => {
-    if (!SHOW_SENTIMENT_PREVIEW) {
-        // Live charts paused: restore the printing prop when re-enabling.
-        // return <NLPSentimentAnalysis printing={printing} />;
-        return (
-            <section
-                role="status"
-                className="flex min-h-[360px] items-center justify-center rounded-[12px] border border-[#E5E5E5] bg-white p-[16px] sm:p-[32px]"
-            >
-                <EmptyState
-                    iconName="Information"
-                    heading="Under development"
-                    content="Sentiment analysis is temporarily unavailable."
-                />
-            </section>
-        );
-    }
-
-    return (
-        <div className="grid grid-cols-1 xl:grid-cols-2 gap-[10px]">
-            {/* SENTIMENT DISTRIBUTION */}
-            <div className="bg-white rounded-[12px] border border-[#E5E5E5] p-[20px] min-h-[360px]">
-                <h2 className="text-[18px] font-semibold text-gray-800">
-                    Sentiment Distribution
-                </h2>
-                <p className="text-sm text-gray-500 mb-[12px]">
-                    Overall public sentiment detected from multilingual health-related posts.
-                </p>
-
-                <ResponsiveContainer width="100%" height={280}>
-                    <PieChart>
-                        <Legend
-                            verticalAlign="bottom"
-                            align="center"
-                            iconType="circle"
-                            wrapperStyle={{
-                                paddingTop: "20px",
-                                lineHeight: "28px",
-                            }}
-                            formatter={(value) => (
-                                <span className="text-[13px] text-gray-700 mr-[18px]">
-                                    {value}
-                                </span>
-                            )}
-                        />
-                        <Pie
-                            data={[
-                                { name: "Positive", value: 32 },
-                                { name: "Neutral", value: 46 },
-                                { name: "Negative", value: 22 },
-                            ]}
-                            cx="50%"
-                            cy="50%"
-                            outerRadius={90}
-                            dataKey="value"
-                            label
-                        >
-                            {["#32418C", "#1ABC9C", "#FBD117 "].map((color, index) => (
-                                <Cell key={`sentiment-cell-${index}`} fill={color} />
-                            ))}
-                        </Pie>
-
-                        <Tooltip />
-                    </PieChart>
-                </ResponsiveContainer>
-            </div>
-            
-            {/* SENTIMENT BY REGION */}
-            <div className="bg-white rounded-[12px] border border-[#E5E5E5] p-[20px] min-h-[360px]">
-                <h2 className="text-[18px] font-semibold text-gray-800">
-                    Sentiment by Region
-                </h2>
-                <p className="text-sm text-gray-500 mb-[12px]">
-                    Regional sentiment breakdown from detected public health conversations.
-                </p>
-
-                <ResponsiveContainer width="100%" height={280}>
-                    <BarChart
-                        data={[
-                            { region: "NCR", positive: 45, neutral: 30, negative: 25 },
-                            { region: "III", positive: 30, neutral: 42, negative: 28 },
-                            { region: "IV-A", positive: 25, neutral: 35, negative: 40 },
-                            { region: "NCR", positive: 38, neutral: 40, negative: 22 },
-                        ]}
-                        margin={{ top: 20, right: 20, left: 0, bottom: 20 }}
-                    >
-                        <CartesianGrid strokeDasharray="3 3 " />
-                        <XAxis dataKey="region" />
-                        <YAxis />
-                        <Tooltip />
-                        <Legend
-                            verticalAlign="bottom"
-                            align="center"
-                            iconType="circle"
-                            wrapperStyle={{
-                                paddingTop: "20px",
-                                lineHeight: "28px",
-                            }}
-                        />
-
-                        <Bar dataKey="positive" name="Positive" fill="#32418C" />
-                        <Bar dataKey="neutral" name="Neutral" fill="#1ABC9C" />
-                        <Bar dataKey="negative" name="Negative" fill="#FBD117" />
-                    </BarChart>
-                </ResponsiveContainer>
-            </div>
-            
-            {/* SENTIMENT TRENDS OVER TIME */}
-            <div className="xl:col-span-2 bg-white rounded-[12px] border border-[#E5E5E5] p-[20px] min-h-[380px]">
-                <h2 className="text-[18px] font-semibold text-gray-800">
-                    Sentiment Trends Over Time
-                </h2>
-                <p className="text-sm text-gray-500 mb-[12px]">
-                    Weekly sentiment movement used to support public health communication monitoring.
-                </p>
-
-                <ResponsiveContainer width="100%" height={300}>
-                    <LineChart
-                        data={[
-                            { week: "Week 1", positive: 34, neutral: 42, negative: 24 },
-                            { week: "Week 2", positive: 36, neutral: 39, negative: 25 },
-                            { week: "Week 3", positive: 30, neutral: 37, negative: 33 },
-                            { week: "Week 4", positive: 28, neutral: 35, negative: 37 },
-                            { week: "Week 5", positive: 32, neutral: 40, negative: 28 },
-                        ]}
-                        margin={{ top: 20, right: 20, left: 0, bottom: 20 }}
-                    >
-                        <CartesianGrid strokeDasharray="3 3" />
-                        <XAxis dataKey="week" />
-                        <YAxis />
-                        <Tooltip />
-                        <Legend
-                            verticalAlign="bottom"
-                            align="center"
-                            iconType="circle"
-                            wrapperStyle={{
-                                paddingTop: "20px",
-                                lineHeight: "28px",
-                            }}
-                        />
-
-                        <Line type="monotone" dataKey="positive" name="Positive" stroke="#32418C" strokeWidth={2} />
-                        <Line type="monotone" dataKey="neutral" name="Neutral" stroke="#1ABC9C" strokeWidth={2} />
-                        <Line type="monotone" dataKey="negative" name="Negative" stroke="#FBD117" strokeWidth={2} />
-                    </LineChart> 
-                </ResponsiveContainer>
-            </div>
         </div>
     );
 };

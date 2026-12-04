@@ -3,7 +3,7 @@ import logging
 from collections import Counter, defaultdict
 
 import re
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timedelta
 
 from typing_extensions import Annotated
 from bson import ObjectId
@@ -39,6 +39,7 @@ from helpers.dateTimeHelpers import (
     get_ph_datetime,
     get_surveillance_window,
     is_within_surveillance_window,
+    parse_analytics_datetime,
 )
 from region_normalization import REGION_ALIASES, normalize_region
 
@@ -345,6 +346,8 @@ def fetch_surveillance_summary(
     active_regions = set()
     symptom_reports = defaultdict(set)
     symptom_labels = {}
+    daily_reports = defaultdict(set)
+    daily_symptoms = defaultdict(lambda: defaultdict(set))
     window_start, window_end = get_surveillance_window(days, hours)
 
     for entry in entries:
@@ -399,10 +402,13 @@ def fetch_surveillance_summary(
             report_id = entry["_id"]
 
         report_key = (source_type, str(report_id))
+        event_day = parse_analytics_datetime(entry["event_time"]).date().isoformat()
+        daily_reports[event_day].add(report_key)
 
         for key, symptom in get_entry_symptoms(entry).items():
             symptom_labels.setdefault(key, symptom)
             symptom_reports[key].add(report_key)
+            daily_symptoms[event_day][key].add(report_key)
 
         if labels:
             disease_positive_entries += 1
@@ -429,6 +435,19 @@ def fetch_surveillance_summary(
                 symptom_reports.items(),
                 key=lambda item: (-len(item[1]), item[0]),
             )
+        ],
+        "symptom_trends": [
+            {
+                "date": (window_start.date() + timedelta(days=offset)).isoformat(),
+                "report_count": len(daily_reports[(window_start.date() + timedelta(days=offset)).isoformat()]),
+                "symptom_counts": {
+                    key: len(report_ids)
+                    for key, report_ids in daily_symptoms[(window_start.date() + timedelta(days=offset)).isoformat()].items()
+                },
+                "is_partial": offset == (window_end.date() - window_start.date()).days
+                    or (offset == 0 and bool(window_start.hour or window_start.minute or window_start.second or window_start.microsecond)),
+            }
+            for offset in range((window_end.date() - window_start.date()).days + 1)
         ],
     }
 

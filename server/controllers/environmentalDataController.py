@@ -82,14 +82,15 @@ def resolve_environmental_location(
 
 async def fetch_environmental_period(
     region: str = Query(..., min_length=1, max_length=100),
-    latitude: float = Query(..., ge=4, le=22),
-    longitude: float = Query(..., ge=116, le=128),
+    latitude: float | None = Query(None, ge=4, le=22),
+    longitude: float | None = Query(None, ge=116, le=128),
     days: int = Query(7, ge=1, le=30),
     hours: int | None = Query(None, ge=24, le=24, description="Use a rolling 24-hour window instead of calendar days."),
     current_user: dict = Depends(require_page("AI Surveillance")),
 ):
     location = build_accessible_environmental_location(region, current_user, latitude, longitude)
-    history = await fetch_environmental_history(latitude, longitude, days, hours)
+    reference = location["reference_location"]
+    history = await fetch_environmental_history(reference["latitude"], reference["longitude"], days, hours)
     return {
         **location, **history,
         "attribution": {
