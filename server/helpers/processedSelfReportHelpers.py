@@ -128,8 +128,6 @@ def report_totals(records):
         diseases.update(record["disease_codes"])
     return {
         "reportCount": len(records), "reporterCount": len(identities),
-        "unidentifiedReporterReports": sum(not record["reporter_id"] for record in records),
-        "unknownRegionReports": sum(record["region"] is None for record in records),
         "registeredReporterCount": len({record["reporter_id"] for record in records if record["reporter_id"] and record["reporter_type"] == "registered"}),
         "guestReporterCount": len({record["reporter_id"] for record in records if record["reporter_id"] and record["reporter_type"] == "guest"}),
         "symptomCounts": [{"symptom": label, "count": count} for label, count in sorted(symptoms.items(), key=lambda item: (-item[1], item[0]))],
@@ -139,16 +137,20 @@ def report_totals(records):
 
 def regional_coverage(records):
     grouped = {region: [record for record in records if record["region"] == region] for region in REGIONS}
-    denominator = sum(len({record["reporter_id"] for record in rows if record["reporter_id"]}) for rows in grouped.values())
     result = []
     for region, rows in grouped.items():
         if not rows:
             continue
         totals = report_totals(rows)
-        result.append({"region": region, "users": totals["reporterCount"], "reportCount": totals["reportCount"],
-                       "unidentifiedReporterReports": totals["unidentifiedReporterReports"],
-                       "percentage": round(totals["reporterCount"] / denominator * 100) if denominator else None})
-    return result
+        if totals["registeredReporterCount"] + totals["guestReporterCount"] == 0:
+            continue
+        result.append({"region": region, "reportCount": totals["reportCount"],
+                       "registeredReporterCount": totals["registeredReporterCount"],
+                       "guestReporterCount": totals["guestReporterCount"]})
+    denominator = sum(item["registeredReporterCount"] + item["guestReporterCount"] for item in result)
+    return [{**item, "percentage": round(
+        (item["registeredReporterCount"] + item["guestReporterCount"]) / denominator * 100
+    )} for item in result]
 
 
 def metric(current, previous):
@@ -170,7 +172,6 @@ def dashboard(repository, start, end, regions=None):
         "userAnalytics": {
             "totalUsers": metric(totals["reporterCount"], previous_totals["reporterCount"]),
             "symptomReports": metric(totals["reportCount"], previous_totals["reportCount"]),
-            "unidentifiedReporterReports": totals["unidentifiedReporterReports"],
             "registeredReporterCount": totals["registeredReporterCount"],
             "guestReporterCount": totals["guestReporterCount"],
             "alertOpenRate": {"current": None, "previous": None, "change": None,

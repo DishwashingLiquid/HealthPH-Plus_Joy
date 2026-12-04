@@ -52,6 +52,33 @@ function SelfReportCard({ alert }) {
 }
 SelfReportCard.propTypes = { alert: PropTypes.object.isRequired };
 
+function RecentAlertsSkeleton() {
+  return <>
+    <div role="status">
+      <span className="sr-only">Loading recent mobile alerts...</span>
+      <div aria-hidden="true" className="grid grid-cols-1 gap-[12px] animate-pulse motion-reduce:animate-none">
+        {Array.from({ length: REPORTS_PER_PAGE }, (_, index) => (
+          <div key={index} className="rounded-[10px] border border-[#E5E5E5] bg-white p-[16px]">
+            <div className="flex items-start gap-[12px]">
+              <div className="mt-[2px] h-[20px] w-[20px] shrink-0 rounded-full bg-[#E4E7EB]" />
+              <div className="min-w-0 flex-1">
+                <div className="flex min-h-[24px] items-center justify-between gap-[16px]">
+                  <div className="h-[20px] w-[50%] rounded-[6px] bg-[#E4E7EB]" />
+                  <div className="h-[12px] w-[64px] shrink-0 rounded-[6px] bg-[#E4E7EB]" />
+                </div>
+                <div className="mt-[4px] flex min-h-[24px] items-center">
+                  <div className="h-[14px] w-[85%] rounded-[6px] bg-[#E4E7EB]" />
+                </div>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+    <TablePagination page={1} pageCount={1} first={0} last={0} total={0} itemLabel="reports" isLoading onPageChange={() => {}} />
+  </>;
+}
+
 function AlertCards({ alerts }) {
   if (!alerts.length) return <p className="text-sm text-gray-500">No alerts to show yet.</p>;
   return <div className="grid grid-cols-1 gap-[12px]">{alerts.map((alert) => {
@@ -98,14 +125,14 @@ function AlertCards({ alerts }) {
 }
 AlertCards.propTypes = { alerts: PropTypes.arrayOf(PropTypes.object).isRequired };
 
-function SectionData({ label, hasData, isLoading, isFetching, errorMessage, onRetry, children }) {
+function SectionData({ label, hasData, isLoading, isFetching, errorMessage, onRetry, children, loadingContent }) {
   return <>
     {errorMessage && <div role="alert" className="mb-3 text-sm text-[#B42318]">{errorMessage} {hasData && `Showing last loaded ${label.toLowerCase()}; this data may be out of date.`} <button type="button" onClick={onRetry} className="underline">Retry {label.toLowerCase()}</button></div>}
-    {!hasData && !errorMessage && (isLoading || isFetching) && <LoadingSkeleton className="h-[16px] w-[200px]" label={`Loading ${label.toLowerCase()}...`} />}
+    {!hasData && !errorMessage && (isLoading || isFetching) && (loadingContent || <LoadingSkeleton className="h-[16px] w-[200px]" label={`Loading ${label.toLowerCase()}...`} />)}
     {hasData && children}
   </>;
 }
-SectionData.propTypes = { label: PropTypes.string.isRequired, hasData: PropTypes.bool, isLoading: PropTypes.bool, isFetching: PropTypes.bool, errorMessage: PropTypes.string, onRetry: PropTypes.func, children: PropTypes.node };
+SectionData.propTypes = { label: PropTypes.string.isRequired, hasData: PropTypes.bool, isLoading: PropTypes.bool, isFetching: PropTypes.bool, errorMessage: PropTypes.string, onRetry: PropTypes.func, children: PropTypes.node, loadingContent: PropTypes.node };
 
 export default function RecentAlertsTab({ alerts, sentAlerts, canManageAlertSettings, onOpenAlertSettings, reportsErrorMessage, historyErrorMessage, hasReportsData, hasHistoryData, isReportsLoading, isReportsFetching, isHistoryLoading, isHistoryFetching, onRetryReports, onRetryHistory, alertSettings, settingsErrorMessage, isSettingsLoading, onRetrySettings, onRunEvaluation, isEvaluationRunning, evaluationFeedback, onRefresh, isRefreshing, refreshDisabled, refreshError, newAlertCount }) {
   const [page, setPage] = useState(1); const pageCount = Math.max(1, Math.ceil(alerts.length / REPORTS_PER_PAGE));
@@ -118,7 +145,7 @@ export default function RecentAlertsTab({ alerts, sentAlerts, canManageAlertSett
       <section aria-labelledby="recent-alerts-title">
         <div className="mb-[16px] flex flex-wrap items-center justify-between gap-[12px]">
           <div className="min-w-0 flex-1 basis-[320px]">
-            <h2 id="recent-alerts-title" className="text-[18px] font-semibold text-gray-800">Recent Alerts</h2>
+            <h2 id="recent-alerts-title" className="text-[18px] font-semibold text-gray-800">Recent Mobile Alerts</h2>
             <p className="mt-[4px] text-sm text-gray-500">
               Review disease signals and reported symptoms from recent processed self-reports.
             </p>
@@ -135,9 +162,8 @@ export default function RecentAlertsTab({ alerts, sentAlerts, canManageAlertSett
           </div>
         </div>
         {refreshError && <p role="alert" className="mb-[12px] text-sm text-[#B42318]">{refreshError}</p>}
-        {isSettingsLoading && <LoadingSkeleton className="mb-[12px] h-[16px] w-[200px]" label="Loading saved alert settings..." />}
         {settingsErrorMessage && <p role="alert" className="mb-[12px] text-sm text-[#B42318]">{settingsErrorMessage} Alert controls are unavailable until settings load. <button type="button" onClick={onRetrySettings} className="underline">Retry settings</button></p>}
-        <SectionData label="Recent alerts" hasData={hasReportsData} isLoading={isReportsLoading} isFetching={isReportsFetching} errorMessage={reportsErrorMessage} onRetry={onRetryReports}>
+        <SectionData label="Recent alerts" hasData={hasReportsData} isLoading={isReportsLoading} isFetching={isReportsFetching} errorMessage={reportsErrorMessage} onRetry={onRetryReports} loadingContent={<RecentAlertsSkeleton />}>
         <div className="grid grid-cols-1 gap-[12px]">
           {currentReports.length
             ? currentReports.map((alert) => <SelfReportCard key={alert.id} alert={alert} />)

@@ -95,15 +95,14 @@ export default function UserAnalyticsTab({
 
   return (
     <div>
-    <p className="mb-3 text-sm text-gray-500">Distinct identified submitters with processed reports in the reporting period: {userAnalytics.registeredReporterCount || 0} registered accounts and {userAnalytics.guestReporterCount || 0} guest sessions.</p>
-    {userAnalytics.unidentifiedReporterReports > 0 && <p className="mb-3 text-sm text-amber-700">{userAnalytics.unidentifiedReporterReports} processed reports have no stored submitter identity. They contribute to report totals and are excluded from distinct submitter totals.</p>}
+    <p className="mb-3 text-sm text-gray-500">Identified mobile users with processed reports in this period: {userAnalytics.registeredReporterCount || 0} registered users and {userAnalytics.guestReporterCount || 0} unregistered users (guest sessions).</p>
     <div className="grid grid-cols-1 gap-[10px] xl:grid-cols-3">
       <MetricCard
-        label="Identified Submitters"
+        label="Identified Mobile Submitters"
         metric={userAnalytics.totalUsers}
       />
-      <MetricCard label="Alert Open Rate" metric={userAnalytics.alertOpenRate} />
-      <MetricCard label="Processed Reports" metric={userAnalytics.symptomReports} />
+      <MetricCard label="Mobile Alert Open Rate" metric={userAnalytics.alertOpenRate} />
+      <MetricCard label="Processed Mobile Reports" metric={userAnalytics.symptomReports} />
     </div>
     </div>
   );
@@ -113,7 +112,6 @@ UserAnalyticsTab.propTypes = {
   errorMessage: PropTypes.string,
   isLoading: PropTypes.bool,
   userAnalytics: PropTypes.shape({
-    unidentifiedReporterReports: PropTypes.number,
     registeredReporterCount: PropTypes.number,
     guestReporterCount: PropTypes.number,
     alertOpenRate: PropTypes.shape({

@@ -186,13 +186,10 @@ export default function DiseaseWatchFeed() {
   );
 
   useEffect(() => {
-    if (availableRegions.length === 0) {
-      return;
-    }
-
-    setSelectedRegions((currentRegions) =>
-      currentRegions.filter((region) => availableRegions.includes(region))
-    );
+    setSelectedRegions((currentRegions) => {
+      const remaining = currentRegions.filter((region) => availableRegions.includes(region));
+      return remaining.length === currentRegions.length ? currentRegions : remaining;
+    });
   }, [availableRegions]);
 
   const isRegionalCoverageLoading = isDashboardLoading;
@@ -323,7 +320,6 @@ export default function DiseaseWatchFeed() {
         )}
         {activeTab === "regional-coverage" && (
           <RegionalCoverageTab
-            unknownRegionReports={dashboardResponse?.totals?.unknownRegionReports || 0}
             availableRegions={availableRegions}
             errorMessage={
               dashboardError
@@ -334,6 +330,7 @@ export default function DiseaseWatchFeed() {
                 : ""
             }
             isLoading={isRegionalCoverageLoading}
+            onRetry={refetchDashboard}
             onRegionChange={handleRegionChange}
             regionUserData={regionUserData}
             selectedRegions={selectedRegions}
