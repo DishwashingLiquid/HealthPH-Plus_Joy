@@ -11,9 +11,6 @@ import {
     CartesianGrid,
     Tooltip,
     Legend,
-    PieChart,
-    Pie,
-    Cell,
 } from "recharts";
 
 
@@ -26,6 +23,7 @@ import {
 
 import Report from "../../components/admin/Report";
 import EntityFrequencyPanel from "../../components/admin/EntityFrequencyPanel";
+import LabeledPieChart from "../../components/admin/LabeledPieChart";
 import SummaryPrintReport from "../../components/admin/SummaryPrintReport";
 import { ToolbarButton } from "../../components/ToolbarControls";
 import LoadingSkeleton, { ChartSkeleton } from "../../components/LoadingSkeleton";
@@ -810,8 +808,8 @@ const LanguageDetection = ({
     };
 
     return (
-        <div className="grid grid-cols-1 xl:grid-cols-2 gap-[10px]">
-            <div className="xl:col-span-2">
+        <div className="grid grid-cols-1 xl:grid-cols-3 gap-[10px]">
+            <div className="xl:col-span-3">
                 <SubtabPrintButton
                     label="Language Detection summary"
                     printing={printing}
@@ -820,7 +818,7 @@ const LanguageDetection = ({
                 />
             </div>
             {/* LANGUAGE DISTRIBUTION */}
-            <div className="bg-white rounded-[12px] border border-[#E5E5E5] p-[20px] min-h-[360px]">
+            <div className="flex min-w-0 flex-col bg-white rounded-[12px] border border-[#E5E5E5] p-[20px] min-h-[360px]">
                 <h2 className="text-[18px] font-semibold text-gray-800">
                     Language Distribution
                 </h2>
@@ -835,44 +833,11 @@ const LanguageDetection = ({
                         Unable to load language distribution. Please try again.
                     </p>
                 ) : languageDistribution.length > 0 ? (
-                    <ResponsiveContainer width="100%" height={280}>
-                        <PieChart>
-                            <Legend
-                                verticalAlign="bottom"
-                                align="center"
-                                iconType="circle"
-                                wrapperStyle={{
-                                    paddingTop: "20px",
-                                    lineHeight: "28px",
-                                }}
-                            />
-
-                            <Pie
-                                data={languageDistribution}
-                                cx="50%"
-                                cy="50%"
-                                outerRadius={90}
-                                dataKey="value"
-                                label={({ name, percent }) =>
-                                    `${name} ${(percent * 100).toFixed(0)}%`
-                                }
-                            >
-                                {languageDistribution.map((entry, index) => (
-                                    <Cell
-                                        key={`language-cell-${entry.name}`}
-                                        fill={entry.color}
-                                    />
-                                ))}
-                            </Pie>
-
-                            <Tooltip
-                                formatter={(value) => [
-                                    `${Number(value).toLocaleString()} records`,
-                                    "Rows",
-                                ]}
-                            />
-                        </PieChart>
-                    </ResponsiveContainer>
+                    <LabeledPieChart
+                        data={languageDistribution}
+                        dataKey="value"
+                        tooltipFormatter={(value) => [`${Number(value).toLocaleString()} records`, "Rows"]}
+                    />
                 ) : (
                     <div className="flex h-[280px] items-center justify-center rounded-[10px] border border-dashed border-[#D9E2EC] text-sm text-gray-500">
                         No processed language data yet.
@@ -889,7 +854,7 @@ const LanguageDetection = ({
             </div>
 
             {/* LANGUAGE DISTRIBUTION BY REGION */}
-            <div className="bg-white rounded-[12px] border border-[#E5E5E5] p-[20px] min-h-[360px]">
+            <div className="min-w-0 xl:col-span-2 bg-white rounded-[12px] border border-[#E5E5E5] p-[20px] min-h-[360px]">
                 <h2 className="text-[18px] font-semibold text-gray-800">
                     Language Distribution by Region
                 </h2>
@@ -941,7 +906,7 @@ const LanguageDetection = ({
             </div>
 
             {/* LANGUAGE PROCESSING MODEL PERFORMANCE */}
-            <div className="xl:col-span-2 bg-white rounded-[12px] border border-[#E5E5E5] p-[20px]">
+            <div className="xl:col-span-3 bg-white rounded-[12px] border border-[#E5E5E5] p-[20px]">
                 <h2 className="text-[18px] font-semibold text-gray-800 mb-[12px]">
                     Language Processing Model Performance
                 </h2>

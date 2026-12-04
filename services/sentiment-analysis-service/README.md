@@ -55,13 +55,12 @@ dependencies can also run the service from this directory:
 Report processing saves the model's `calm`/`worried` label, worried probability,
 threshold, input fingerprint, and model version in the analytics entry.
 Sentiment failures have their own retry state and preserve completed language,
-disease, and symptom results. NLP Insights provides an administrator-only
-**Process Pending Sentiment** action for existing processed reports, up to 500
-entries per request. Reads and manual processing retain analytics region access.
+disease, and symptom results. Data Management automatically runs sentiment after
+report/dataset processing. NLP Insights only displays and prints saved results;
+reads retain analytics region access.
 Survey-answer processing continues through its existing Sentiment Pulse routes.
 
-The dashboard reads `GET /api/analytics-entries/nlp-sentiment-summary` and starts
-report sentiment processing with `POST /api/analytics-entries/process-sentiment`.
+The dashboard reads `GET /api/analytics-entries/nlp-sentiment-summary`.
 Opening charts never triggers inference. Trends use each report/post's date in
 Philippine time; missing dates are excluded from the trend and reported separately.
 

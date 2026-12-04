@@ -2822,8 +2822,8 @@ const AccountAnalyticsPanel = ({
         />
       </div>
 
-      <div className="grid grid-cols-1 gap-[16px] xl:grid-cols-2">
-        <div className="rounded-[12px] border border-[#E5E5E5] bg-white p-[20px]">
+      <div className="grid grid-cols-1 gap-[16px] xl:grid-cols-3">
+        <div className="min-w-0 rounded-[12px] border border-[#E5E5E5] bg-white p-[20px]">
           <h2 className="text-[18px] font-semibold text-gray-800">All User Activity</h2>
           <p className="text-sm text-gray-500">
             Aggregated activity volume from all user accounts over the past week.
@@ -2866,7 +2866,7 @@ const AccountAnalyticsPanel = ({
           </div>
         </div>
 
-        <div className="rounded-[12px] border border-[#E5E5E5] bg-white p-[20px]">
+        <div className="min-w-0 rounded-[12px] border border-[#E5E5E5] bg-white p-[20px] xl:col-span-2">
           <h2 className="text-[18px] font-semibold text-gray-800">
             User Role Distribution by Region
           </h2>

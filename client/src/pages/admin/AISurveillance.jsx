@@ -5,6 +5,7 @@ import { useReactToPrint } from "react-to-print";
 import SurveillanceMap from "../../components/admin/SurveillanceMap";
 import ForecastTrendChart from "../../components/admin/ForecastTrendChart";
 import RespiratoryMonitoringChart from "../../components/admin/RespiratoryMonitoringChart";
+import LabeledPieChart from "../../components/admin/LabeledPieChart";
 import LoadingSkeleton, { ChartSkeleton } from "../../components/LoadingSkeleton";
 import SummaryPrintReport from "../../components/admin/SummaryPrintReport";
 import { buildSurveillancePrintReport } from "../../utils/surveillancePrintHelpers";
@@ -13,14 +14,6 @@ import { useFetchEnvironmentalHistoryQuery } from "../../features/api/environmen
 
 import Regions from "../../assets/data/regions.json";
 import RegionsCenter from "../../assets/data/regions_center.json";
-
-import {
-    Tooltip,
-    ResponsiveContainer,
-    PieChart,
-    Pie,
-    Cell,
-} from "recharts";
 
 import {
     ToolbarButton,
@@ -301,7 +294,6 @@ const AISurveillance = () => {
         (total, condition) => total + condition.count,
         0
     );
-    const RADIAN = Math.PI / 180;
 
     return (
         <div className="flex flex-col gap-[10px]">
@@ -599,94 +591,19 @@ const AISurveillance = () => {
                                 : "Surveillance summary is unavailable."}
                         </p>
                     ) : (
-                        <>
-                        <ResponsiveContainer width="100%" height={280}>
-                            <PieChart margin={{ top: 0, right: 0, bottom: 0, left: 0 }}>
-
-
-                                <Pie
-                                    data={percentageData}
-                                    nameKey="name"
-                                    cx="50%"
-                                    cy="50%"
-                                    outerRadius="95%"
-                                    paddingAngle={0}
-                                    labelLine={false}
-                                    label={({
-                                        cx,
-                                        cy,
-                                        midAngle,
-                                        innerRadius,
-                                        outerRadius,
-                                        percent,
-                                    }) => {
-                                        if (percent < 0.05) return null;
-
-                                        const radius = innerRadius + (outerRadius - innerRadius) * 0.5;
-                                        const x = cx + radius * Math.cos(-midAngle * RADIAN);
-                                        const y = cy + radius * Math.sin(-midAngle * RADIAN);
-
-                                        return (
-                                            <text
-                                                x={x}
-                                                y={y}
-                                                fill="white"
-                                                textAnchor={x > cx ? "start" : "end"}
-                                                dominantBaseline="central"
-                                            >
-                                                {`${(percent * 100).toFixed(0)}%`}
-                                            </text>
-                                        );
-                                    }}
-                                    fill="#8884d8"
-                                    dataKey="count"
-                                >
-                                    {percentageData.map((entry) => (
-                                        <Cell
-                                            key={entry.code}
-                                            fill={entry.color}
-                                        />
-                                    ))}
-                                </Pie>
-                                <Tooltip
-                                    formatter={(value, name) => [
-                                        `${Number(value).toLocaleString()} detections (${(
-                                            Number(value) / percentageTotal * 100
-                                        ).toFixed(1)}%)`,
-                                        name,
-                                    ]}
-                                />
-                            </PieChart>
-                        </ResponsiveContainer>
-                        <ChartLegend items={percentageData} />
-                        </>
+                        <LabeledPieChart
+                            data={percentageData}
+                            dataKey="count"
+                            tooltipFormatter={(value, name) => [
+                                `${Number(value).toLocaleString()} detections (${(Number(value) / percentageTotal * 100).toFixed(1)}%)`,
+                                name,
+                            ]}
+                        />
                     )}
                 </div>
             </div>
         </div>
     );
 };
-
-const ChartLegend = ({ items, columns = false }) => (
-    <ul
-        aria-label="Chart legend"
-        className={`mt-4 shrink-0 text-[13px] leading-5 text-gray-700 ${
-            columns
-                ? "grid grid-cols-2 gap-x-4 gap-y-2"
-                : "flex flex-wrap justify-center gap-x-3 gap-y-2"
-        }`}
-    >
-        {items.map((item) => (
-            <li key={item.key || item.code} className="flex min-w-0 items-center gap-2">
-                <span
-                    aria-hidden="true"
-                    className="h-3 w-3 shrink-0 rounded-full"
-                    style={{ backgroundColor: item.color }}
-                />
-                <span>{item.name}</span>
-            </li>
-        ))}
-    </ul>
-);
 
 export default AISurveillance;
