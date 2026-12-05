@@ -1,43 +1,20 @@
-import { Link, NavLink, useNavigate } from "react-router-dom";
-import Divider from "../Divider";
+import { NavLink, useNavigate } from "react-router-dom";
 import Icon from "../Icon";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
+import useOutsideClick from "../../hooks/useOutsideClick";
 import HamburgerMenu from "../HamburgerMenu";
 import { useDispatch, useSelector } from "react-redux";
-import Cookies from "js-cookie";
 import { deauthenticateUser } from "../../features/auth/authSlice";
-import { useCreateActivityLogMutation } from "../../features/api/activityLogsSlice";
+import { useCreateAccountActivityMutation } from "../../features/api/accountActivitySlice";
+import { baseAPI } from "../../features/api/_baseAPI";
+import { clearSessionStorage } from "../../utils/authSession";
 import Modal from "./Modal";
-import useDeviceDetect from "../../hooks/useDeviceDetect";
 
 const Navbar = () => {
   const user = useSelector((state) => state.auth.user);
 
-  const analyticsRoles = [
-    "DOH_OFFICIAL",
-    "ANALYST",
-    "LGU_WORKER",
-    "RESEARCHER",
-    "VIEWER",
-  ];
-
-  const researchRoles = [
-    "RESEARCHER",
-    "ANALYST",
-  ];
-
-  const managementRoles = [
-    "DOH_OFFICIAL",
-  ];
-
-  const isSystemAdmin = user && ["ADMIN", "SUPERADMIN"].includes(user.user_type);
-
-  const hasRoleLabel = (allowedRoles) => {
-    if (!user?.role_label) return false;
-    return allowedRoles.includes(user.role_label);
-  };
-
-  const { isPWA } = useDeviceDetect();
+  const isSystemAdmin =
+    user && (user.user_type === "SUPERADMIN" || user.role_label === "Admin");
 
   const [isMenuActive, setIsMenuActive] = useState(false);
 
@@ -51,7 +28,29 @@ const Navbar = () => {
 
   const [modalActive, setModalActive] = useState(false);
 
-  const [log_activity] = useCreateActivityLogMutation();
+  const [logActivity, { isLoading: isSigningOut }] =
+    useCreateAccountActivityMutation();
+
+  const handleSignOut = async () => {
+    if (isSigningOut) return;
+
+    try {
+      if (isSystemAdmin) {
+        await logActivity({
+          user_id: user.id,
+          entry: "Logout",
+          module: "Log Out",
+        });
+      }
+    } catch {
+      // activity logging must not prevent signing out
+    }
+
+    clearSessionStorage();
+    dispatch(deauthenticateUser());
+    dispatch(baseAPI.util.resetApiState());
+    navigate("/", { replace: true });
+  };
 
   const handleOpenMenu = () => {
     setIsMenuActive(!isMenuActive);
@@ -66,18 +65,14 @@ const Navbar = () => {
 
   const dMenu = useRef(null);
 
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (acctDropdownActive && !dMenu?.current?.contains(event.target)) {
-        setAcctDropdownActive(false);
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [dMenu]);
+  useOutsideClick(
+    dMenu,
+    () => setAcctDropdownActive(false),
+    acctDropdownActive,
+  );
 
   return (
-    <nav className="bg-white border-b-[2px] border-[#E5E5E5] h-[68px] flex-shrink-0  px-[20px] py-[16px]">
+    <nav className="admin-navbar bg-white border-b-[2px] border-[#E5E5E5] h-[68px] flex-shrink-0  px-[20px] py-[16px]">
       <div className="flex justify-between items-center w-full">
         {/* LOGO */}
         <div className="h-[36px] flex items-center">
@@ -119,31 +114,6 @@ const Navbar = () => {
                   <span>Help</span>
                 </NavLink>
               </li>
-              {!isPWA &&
-                user &&
-                ["ADMIN", "SUPERADMIN"].includes(user.user_type) && (
-                  <li>
-                    <NavLink
-                      to="/dashboard/activity-logs"
-                      onClick={() => {
-                        if (acctDropdownActive) {
-                          setAcctDropdownActive(false);
-                        }
-                        if (isMenuActive) {
-                          handleOpenMenu();
-                        }
-                      }}
-                    >
-                      <Icon
-                        iconName="ActivityLog"
-                        height="20px"
-                        width="20px"
-                        className="icon"
-                      />
-                      <span>Activity Logs</span>
-                    </NavLink>
-                  </li>
-                )}
               <li>
                 <NavLink
                   to="/dashboard/settings"
@@ -193,7 +163,9 @@ const Navbar = () => {
                   {user["first_name"]} {user["last_name"]}
                 </p>
                 <p className="prod-l4 font-normal text-gray-500">
-                  {user["user_type"].toString().toUpperCase()}
+                  {user.user_type === "SUPERADMIN"
+                    ? "SUPERADMIN"
+                    : user.role_label || "USER"}
                 </p>
               </div>
               <div
@@ -245,26 +217,13 @@ const Navbar = () => {
 
       {modalActive && (
         <Modal
-          onConfirm={async () => {
-            const logged_user = user;
-
-            dispatch(deauthenticateUser());
-            Cookies.remove("token");
-            localStorage.removeItem("auth");
-            navigate("/", { replace: true });
-
-            if (["SUPERADMIN", "ADMIN"].includes(logged_user.user_type)) {
-              await log_activity({
-                user_id: user.id,
-                entry: "Logout",
-                module: "Log Out",
-              });
-            }
-          }}
+          onConfirm={handleSignOut}
           onConfirmLabel="Sign Out"
+          onLoading={isSigningOut}
+          onLoadingLabel="Signing out..."
           onCancel={() => setModalActive(false)}
           heading="Are you sure you want to sign out?"
-          content="You may be required to sign in again to HealthPH."
+          content="You may be required to sign in again to HealthPH+."
           color="destructive"
         />
       )}

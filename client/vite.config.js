@@ -7,5 +7,6 @@ export default defineConfig({
   plugins: [react(), svgr({ include: "**/*.svg?react" })],
   build: {
     outDir: "../build",
+    emptyOutDir: true,
   },
 });

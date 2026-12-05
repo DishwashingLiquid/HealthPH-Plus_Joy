@@ -1,11 +1,12 @@
-from pydantic import BaseModel
 from datetime import datetime
 
-from helpers.miscHelpers import get_ph_datetime
+from pydantic import BaseModel, Field
 
-class ActivityLog(BaseModel): 
+from helpers.dateTimeHelpers import get_ph_datetime
+
+
+class ActivityLog(BaseModel):
     user_id: str
     entry: str
     module: str
-    created_at: datetime = get_ph_datetime()
-    
+    created_at: datetime = Field(default_factory=get_ph_datetime)

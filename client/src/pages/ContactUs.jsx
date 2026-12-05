@@ -1,14 +1,20 @@
+/* eslint-disable react/prop-types */
 import { useState } from "react";
 import HomeFooter from "../components/HomeFooter";
 import HomeNavbar from "../components/HomeNavbar";
-import Icon from "../components/Icon";
+import "../assets/css/home.css";
 import ContactDetailItem from "../components/about-us/ContactDetailItem";
 import FieldGroup from "../components/FieldGroup";
 import Input from "../components/Input";
-import Textarea from "../components/Textarea";
 import { useSendContactUsMutation } from "../features/api/miscSlice";
 
-const ContactUs = () => {
+import {
+  getRequestErrorMessage,
+  getRequestFormErrors,
+} from "../utils/apiErrorHelpers";
+
+const ContactUs = ({ embedded = false }) => {
+  const Heading = embedded ? "h2" : "h1";
   const contactDetails = [
     {
       icon: "Mail",
@@ -58,46 +64,41 @@ const ContactUs = () => {
 
   const [sendMessage] = useSendContactUsMutation();
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const handleSubmit = async (event) => {
+    event.preventDefault();
     setError("");
 
-    if (!checkError()) {
-      // if (true) {
-      setIsLoading(true);
+    if (checkError()) return;
+
+    const failureMessage = "Failed to send message. Please try again later.";
+
+    setIsLoading(true);
+
+    try {
       const response = await sendMessage(formData);
 
-      if (!response) {
-        setError("Failed to send message. Please try again later.");
-        setIsLoading(false);
+      if (!response || "error" in response) {
+        const { fieldErrors, message } = getRequestFormErrors(
+          response?.error,
+          Object.keys(formErrors),
+          failureMessage,
+        );
+
+        setFormErrors((current) => ({
+          ...current,
+          ...fieldErrors,
+        }));
+        setError(message);
         return;
       }
 
-      if ("error" in response) {
-        const { detail } = response["error"]["data"];
-
-        detail.map(({ field, error }, i) => {
-          if (field in formData) {
-            setFormErrors((formErrors) => ({
-              ...formErrors,
-              [field]: error,
-            }));
-          }
-
-          if (field == "error") {
-            setError(error);
-          }
-        });
-
-        setIsLoading(false);
-        return;
-      }
-
-      setIsLoading(false);
-      setError("");
       setIsMessageSent(true);
-    }
-  };
+      } catch (failure) {
+        setError(getRequestErrorMessage(failure, failureMessage));
+      } finally {
+        setIsLoading(false);
+      }
+    };
 
   const checkError = () => {
     let flag = false;
@@ -146,12 +147,12 @@ const ContactUs = () => {
     return flag;
   };
 
-  return (
-    <div className="contact-us-layout flex flex-col min-h-[100vh]">
-      <HomeNavbar background="solid" />
+  const content = (
+    <section className={embedded ? "public-section public-content-section" : ""}>
       <div className="contact-us-container flex-grow">
         <div className="contact-us-wrapper">
-          <p className="heading">Contact Us</p>
+          <Heading id={embedded ? "contact" : undefined} className={embedded ? "heading public-scroll-target" : "heading"}>Contact Us</Heading>
+          {embedded && <p className="public-section-intro">Reach the HealthPH+ team, send a message, or find us on the map.</p>}
 
           {/* CONTACT US GRID */}
           <div className="contact-us-grid">
@@ -169,7 +170,7 @@ const ContactUs = () => {
                   <div className="flex items-center justify-end">
                     <button
                       type="button"
-                      className=" prod-btn-base prod-btn-primary"
+                      className=" public-button"
                       onClick={() => setIsMessageSent(false)}
                     >
                       Send another message
@@ -276,7 +277,7 @@ const ContactUs = () => {
                   <div className="flex items-center justify-end pt-[8px]">
                     <button
                       type="submit"
-                      className="prod-btn-base prod-btn-primary"
+                      className="public-button"
                       disabled={isLoading}
                     >
                       {isLoading ? "Sending..." : "Send Message"}
@@ -329,8 +330,11 @@ const ContactUs = () => {
           </div>
         </div>
       </div>
-      <HomeFooter />
-    </div>
+    </section>
   );
+
+  if (embedded) return <div className="contact-us-layout public-buttons">{content}</div>;
+
+  return <div className="contact-us-layout public-buttons flex flex-col min-h-[100vh]"><HomeNavbar />{content}<HomeFooter /></div>;
 };
 export default ContactUs;

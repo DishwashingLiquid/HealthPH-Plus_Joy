@@ -8,13 +8,7 @@ export const datasetsApi = baseAPI.injectEndpoints({
         method: "POST",
         body: data,
       }),
-      invalidatesTags: [
-        "Datasets",
-        "AnalyticsSuspected",
-        "AnalyticsFrequent",
-        "AnalyticsPercentage",
-        "AnalyticsWordcloud",
-      ],
+    invalidatesTags: ["Datasets", "AnalyticsEntries"],
     }),
     fetchDatasets: builder.query({
       query: () => "/datasets",
@@ -28,7 +22,14 @@ export const datasetsApi = baseAPI.injectEndpoints({
       query: (id) => ({
         url: `/datasets/download/${id}`,
         method: "GET",
-        responseHandler: (response) => response.blob(),
+        responseHandler: async (response) => {
+          if (response.ok) return response.blob();
+          try {
+            return await response.json();
+          } catch {
+            return { detail: "Unable to download the dataset. Please try again." };
+          }
+        },
       }),
     }),
     processDataset: builder.mutation({
@@ -36,30 +37,14 @@ export const datasetsApi = baseAPI.injectEndpoints({
         url: `/datasets/process/${id}`,
         method: "POST",
       }),
-      invalidatesTags: [
-        "Datasets",
-        "Points",
-        "PointsDisease",
-        "AnalyticsSuspected",
-        "AnalyticsFrequent",
-        "AnalyticsPercentage",
-        "AnalyticsWordcloud",
-      ],
+      invalidatesTags: ["Datasets", "AnalyticsEntries"],
     }),
     deleteDataset: builder.mutation({
       query: (id) => ({
         url: `/datasets/${id}`,
         method: "DELETE",
       }),
-      invalidatesTags: [
-        "Datasets",
-        "Points",
-        "PointsDisease",
-        "AnalyticsSuspected",
-        "AnalyticsFrequent",
-        "AnalyticsPercentage",
-        "AnalyticsWordcloud",
-      ],
+    invalidatesTags: ["Datasets", "AnalyticsEntries"],
     }),
   }),
 });

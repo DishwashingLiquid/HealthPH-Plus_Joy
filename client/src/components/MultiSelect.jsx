@@ -1,9 +1,10 @@
-import React, { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import useOutsideClick from "../hooks/useOutsideClick";
 import Icon from "./Icon";
 
 const MultiSelect = ({
   placeHolder,
-  options,
+  options = [],
   defaultValue = [],
   onChange,
   selectAllLabel,
@@ -11,7 +12,6 @@ const MultiSelect = ({
   showSelectAll = true,
   additionalClassname,
   menuClassname,
-  menuPlacement,
   editable = true,
   selectable = true,
   state,
@@ -22,7 +22,6 @@ const MultiSelect = ({
   const [showMenu, setShowMenu] = useState(false); // Controls the visibility of the dropdown menu
   const [selectedValue, setSelectedValue] = useState(selectAll ? options : []); // Stores the selected value(s)
   const inputRef = useRef(); // Reference to the custom select input element
-  const menuRef = useRef(); // Reference to the custom select dropdown menu
 
   useEffect(() => {
     setSelectedValue(selectAll ? options : []);
@@ -36,27 +35,11 @@ const MultiSelect = ({
     }
   }, []);
 
-  useEffect(() => {
-    const handler = (e) => {
-      if (inputRef.current && inputRef.current.contains(e.target)) {
-        if (menuRef.current && menuRef.current.contains(e.target)) return;
-        setShowMenu(!showMenu);
-      } else if (
-        menuRef.current &&
-        !menuRef.current.contains(e.target) &&
-        !e.target.className.split(" ").includes("dropdown-item")
-      ) {
-        setShowMenu(false);
-      }
-    };
-
-    if (editable) {
-      window.addEventListener("click", handler);
-      return () => {
-        window.removeEventListener("click", handler);
-      };
-    }
-  });
+  useOutsideClick(
+    inputRef,
+    () => setShowMenu(false),
+    showMenu,
+  );
 
   const getDisplay = () => {
     if (selectedValue.length === 0) {
@@ -67,7 +50,7 @@ const MultiSelect = ({
       return selectAllLabel;
     }
 
-    const sorted = selectedValue.sort((a, b) => a.order - b.order);
+    const sorted = [...selectedValue].sort((a, b) => a.order - b.order);
 
     let display = "";
 
@@ -113,7 +96,14 @@ const MultiSelect = ({
       tabIndex={0}
       ref={inputRef}
     >
-      <div className={`dropdown-input`}>
+      <div
+        className="dropdown-input"
+        onClick={() => {
+          if (editable) {
+            setShowMenu((open) => !open);
+          }
+        }}
+      >
         <div className={`dropdown-selected-value `}>{getDisplay()}</div>
         {editable && (
           <div className="dropdown-tools">
@@ -131,12 +121,11 @@ const MultiSelect = ({
         )}
       </div>
 
-      {showMenu && (
+      {showMenu && editable && (
         <div
           className={`dropdown-menu ${menuClassname} ${
             selectable ? "" : "cursor-default"
           }`}
-          ref={menuRef}
         >
           {/* SELECT ALL / INDETERMINATE */}
           {selectable && showSelectAll && (
