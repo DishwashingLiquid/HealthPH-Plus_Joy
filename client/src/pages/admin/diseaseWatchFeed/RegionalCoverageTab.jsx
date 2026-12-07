@@ -1,10 +1,7 @@
-import { useMemo, useRef, useState } from "react";
 import PropTypes from "prop-types";
 import { Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import useOutsideClick from "../../../hooks/useOutsideClick";
 import { ChartSkeleton } from "../../../components/LoadingSkeleton";
 import { ToolbarButton } from "../../../components/ToolbarControls";
-import Icon from "../../../components/Icon";
 import { getDashboardRegionLabel } from "../dashboardRegions";
 
 const REGISTERED_COLOR = "#32418C";
@@ -36,55 +33,16 @@ function CoverageTooltip({ active, payload }) {
 }
 CoverageTooltip.propTypes = { active: PropTypes.bool, payload: PropTypes.arrayOf(PropTypes.object) };
 
-export default function RegionalCoverageTab({
-  availableRegions, errorMessage, isLoading, onRegionChange, onRetry,
-  regionUserData, selectedRegions,
-}) {
-  const [showRegionDropdown, setShowRegionDropdown] = useState(false);
-  const regionDropdownRef = useRef(null);
-  useOutsideClick(regionDropdownRef, () => setShowRegionDropdown(false), showRegionDropdown);
-
-  const visibleRegions = useMemo(() => (
-    selectedRegions.length === 0 ? regionUserData
-      : regionUserData.filter((region) => selectedRegions.includes(region.region))
-  ), [regionUserData, selectedRegions]);
-  const chartData = visibleRegions.map((region) => ({
+export default function RegionalCoverageTab({ errorMessage, isLoading, onRetry, regionUserData }) {
+  const chartData = regionUserData.map((region) => ({
     ...region, displayedUsers: region.registeredReporterCount + region.guestReporterCount,
   }));
 
   return (
     <section className="flex min-w-0 flex-col gap-[16px]">
-      <div className="flex flex-wrap items-center justify-between gap-[12px]">
-        <div className="min-w-0 flex-1 basis-[320px]">
-          <h2 className="text-[18px] font-semibold text-gray-800">Distinct Mobile Reporters by Region</h2>
-          <p className="mt-[4px] text-sm text-gray-500">Distinct registered users and guest sessions, grouped by the region in their processed self-reports.</p>
-        </div>
-        <div className="relative ml-auto" ref={regionDropdownRef}>
-          <ToolbarButton
-            onClick={() => setShowRegionDropdown((open) => !open)}
-            disabled={isLoading || Boolean(errorMessage) || !availableRegions.length}
-            aria-expanded={showRegionDropdown}
-            aria-controls="regional-coverage-region-filter"
-          >
-            <span className="inline-flex items-center gap-[8px]">
-              Filter Regions{selectedRegions.length > 0 ? ` (${selectedRegions.length})` : ""}
-              <Icon iconName="ChevronDown" height="16px" width="16px" fill="#465360" />
-            </span>
-          </ToolbarButton>
-          {showRegionDropdown && (
-            <div id="regional-coverage-region-filter" role="group" aria-label="Filter regions" className="absolute right-0 top-full z-20 mt-[8px] w-[260px] max-w-[calc(100vw-64px)] rounded-[10px] border border-[#E5E5E5] bg-white py-[6px] shadow-lg">
-              <p className="px-[14px] py-[8px] text-xs font-semibold text-gray-600">Select regions</p>
-              <div className="max-h-[280px] overflow-y-auto">
-                {availableRegions.map((region) => (
-                  <label key={region} className="flex cursor-pointer items-center gap-[10px] px-[14px] py-[10px] text-sm text-gray-800 hover:bg-[#F8F9FA]">
-                    <input type="checkbox" checked={selectedRegions.includes(region)} onChange={() => onRegionChange(region)} className="h-[16px] w-[16px] accent-[#32418C]" />
-                    <span>{getDashboardRegionLabel(region)}</span>
-                  </label>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
+      <div>
+        <h2 className="text-[18px] font-semibold text-gray-800">Distinct Mobile Reporters by Region</h2>
+        <p className="mt-[4px] text-sm text-gray-500">Distinct registered users and guest sessions, grouped by the region in their processed self-reports.</p>
       </div>
 
       {isLoading ? <ChartSkeleton height={340} label="Loading regional user coverage..." />
@@ -93,9 +51,9 @@ export default function RegionalCoverageTab({
             <p>{errorMessage}</p>
             {onRetry && <ToolbarButton onClick={onRetry}>Retry</ToolbarButton>}
           </div>
-        ) : !visibleRegions.length ? (
+        ) : !regionUserData.length ? (
           <p role="status" className="flex min-h-[340px] items-center justify-center text-center text-sm text-gray-500">
-            {regionUserData.length ? "No regions match the selected filters." : "No processed self-report coverage is available yet."}
+            No processed self-report coverage is available yet.
           </p>
         ) : <>
           <ResponsiveContainer width="100%" height={340}>
@@ -122,10 +80,8 @@ export default function RegionalCoverageTab({
 }
 
 RegionalCoverageTab.propTypes = {
-  availableRegions: PropTypes.arrayOf(PropTypes.string),
   errorMessage: PropTypes.string,
   isLoading: PropTypes.bool,
-  onRegionChange: PropTypes.func.isRequired,
   onRetry: PropTypes.func,
   regionUserData: PropTypes.arrayOf(PropTypes.shape({
     region: PropTypes.string.isRequired,
@@ -133,6 +89,5 @@ RegionalCoverageTab.propTypes = {
     reportCount: PropTypes.number.isRequired,
     percentage: PropTypes.number,
   })).isRequired,
-  selectedRegions: PropTypes.arrayOf(PropTypes.string).isRequired,
 };
-RegionalCoverageTab.defaultProps = { availableRegions: [], errorMessage: "", isLoading: false };
+RegionalCoverageTab.defaultProps = { errorMessage: "", isLoading: false };

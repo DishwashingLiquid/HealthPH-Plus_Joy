@@ -24,6 +24,10 @@ export const diseaseWatchFeedApi = baseAPI.enhanceEndpoints({ addTagTypes: ["Reg
       }),
       providesTags: ["ProcessedSelfReports"],
     }),
+    getMobileUserAnalytics: builder.query({
+      query: () => ({ url: "/mobile/disease-watch-feed/user-analytics" }),
+      providesTags: ["ProcessedSelfReports"],
+    }),
     getRegionalSymptomSummaries: builder.query({
       query: () => ({ url: "/mobile/disease-watch-feed/regional-summaries" }),
       providesTags: ["RegionalSymptomSummaries"],
@@ -50,6 +54,7 @@ export const diseaseWatchFeedApi = baseAPI.enhanceEndpoints({ addTagTypes: ["Reg
 
 export const {
   useGetProcessedSelfReportDashboardQuery,
+  useGetMobileUserAnalyticsQuery,
   useGetRegionalAlertsQuery,
   useGetRegionalAlertSettingsQuery,
   useGetRegionalSymptomSummariesQuery,

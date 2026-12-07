@@ -9,11 +9,12 @@ from fastapi import Depends, HTTPException
 from fastapi.responses import JSONResponse, StreamingResponse
 from typing_extensions import Annotated
 
-from config.database import analytics_entries_collection
+from config.database import analytics_entries_collection, mobile_users_collection, self_reports_collection
 from helpers.dateTimeHelpers import get_ph_datetime
 from helpers.processedSelfReportHelpers import (
-    ProcessedSelfReportRepository, dashboard, ph_datetime, report_item,
+    ProcessedSelfReportRepository, dashboard, metric, ph_datetime, report_item,
 )
+from models.mobileUser import MOBILE_REGISTRATION_SOURCE, MOBILE_ROLE_ID
 from middleware.requireAuth import require_auth
 from controllers.regionalAlertsController import require_regional_alert_user
 from region_normalization import normalize_region
@@ -101,12 +102,36 @@ async def fetch_dashboard_user_analytics(
 ):
     start, end = reporting_window(date_from, date_to)
     result = dashboard(repository(), start, end, parse_regions(region))
+    account_query = {"source": MOBILE_REGISTRATION_SOURCE, "roleId": MOBILE_ROLE_ID}
+    total_users = mobile_users_collection.count_documents({**account_query, "createdAt": {"$lte": end}})
+    previous_users = mobile_users_collection.count_documents({**account_query, "createdAt": {"$lt": start}})
+
+    # Submission participation is all-time and includes pending reports. Join
+    # distinct authenticated submitters to existing registered accounts so guests,
+    # repeated submissions, and deleted accounts cannot inflate this breakdown.
+    submitted = list(self_reports_collection.aggregate([
+        {"$match": {"source": "mobile_self_report", "reporter.reporterType": "registered",
+                    "reporter.mobileUserId": {"$type": "string", "$ne": ""}, "createdAt": {"$lte": end}}},
+        {"$group": {"_id": "$reporter.mobileUserId"}},
+        {"$lookup": {"from": mobile_users_collection.name, "localField": "_id", "foreignField": "id", "as": "account"}},
+        {"$unwind": "$account"},
+        {"$match": {"account.source": MOBILE_REGISTRATION_SOURCE, "account.roleId": MOBILE_ROLE_ID,
+                    "account.createdAt": {"$lte": end}}},
+        {"$count": "count"},
+    ]))
+    submitted_users = submitted[0]["count"] if submitted else 0
+    all_reports = repository().records(end=end, regions=parse_regions(region))
+    previous_reports = sum(record["occurred_at"] < start for record in all_reports)
 
     return JSONResponse(
         content={
             **result["userAnalytics"],
+            "totalUsers": {**metric(total_users, previous_users),
+                           "submittedUserCount": submitted_users,
+                           "notSubmittedUserCount": total_users - submitted_users},
+            "symptomReports": metric(len(all_reports), previous_reports),
+            "source": "mobile_accounts_and_processed_reports",
             "period": result["period"],
-            "source": result["source"],
         }
     )
 

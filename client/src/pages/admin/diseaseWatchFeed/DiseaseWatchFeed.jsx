@@ -8,6 +8,7 @@ import {
 } from "../../../assets/icons/icons";
 import {
   useGetProcessedSelfReportDashboardQuery,
+  useGetMobileUserAnalyticsQuery,
   useGetRegionalAlertsQuery,
   useGetRegionalAlertSettingsQuery,
   useSaveRegionalAlertSettingsMutation,
@@ -50,32 +51,6 @@ const STATIC_SUMMARY_CARDS = [
   },
 ];
 
-const EMPTY_USER_ANALYTICS = {
-  totalUsers: {
-    current: 0,
-    previous: 0,
-    change: 0,
-    percentage: 0,
-    trend: "up",
-  },
-  alertOpenRate: {
-    current: null,
-    previous: null,
-    change: null,
-    percentage: null,
-    trend: null,
-    isAvailable: false,
-    fallbackReason: "No alert-open source available.",
-  },
-  symptomReports: {
-    current: 0,
-    previous: 0,
-    change: 0,
-    percentage: 0,
-    trend: "up",
-  },
-};
-
 const renderTopMetricCards = () => (
   <div className="grid grid-cols-1 gap-[10px] lg:grid-cols-3">
     {STATIC_SUMMARY_CARDS.map((card) => (
@@ -108,7 +83,6 @@ export default function DiseaseWatchFeed() {
     TABS.map(({ id }) => id),
     "recent-alerts",
   );
-  const [selectedRegions, setSelectedRegions] = useState([]);
   const [isAlertSettingsOpen, setIsAlertSettingsOpen] = useState(false);
   const [evaluationFeedback, setEvaluationFeedback] = useState(null);
   const [reviewedResults, setReviewedResults] = useState({ dashboard: undefined, history: undefined });
@@ -119,13 +93,6 @@ export default function DiseaseWatchFeed() {
   const [accessDenied, setAccessDenied] = useState(false);
   const canView = hasDiseaseWatchFeedAccess(user) && !accessDenied;
 
-  const handleRegionChange = (regionName) => {
-    setSelectedRegions((currentRegions) =>
-      currentRegions.includes(regionName)
-        ? currentRegions.filter((region) => region !== regionName)
-        : [...currentRegions, regionName]
-    );
-  };
 
   const {
     data: dashboardResponse,
@@ -139,13 +106,19 @@ export default function DiseaseWatchFeed() {
     refetchOnMountOrArgChange: true,
   });
 
+  const { data: userAnalytics, error: userAnalyticsError, isLoading: isUserAnalyticsLoading, refetch: refetchUserAnalytics } =
+    useGetMobileUserAnalyticsQuery(undefined, {
+      skip: !canView || activeTab !== "user-analytics",
+      refetchOnMountOrArgChange: true,
+    });
+
   const { data: regionalAlertsResponse, error: regionalAlertsError, isLoading: isHistoryLoading, isFetching: isHistoryFetching, refetch: refetchRegionalAlerts } =
     useGetRegionalAlertsQuery(undefined, { skip: !canView, pollingInterval: activeTab === "recent-alerts" ? 30000 : 0 });
   const { data: alertSettingsResponse, error: settingsError, isLoading: isSettingsLoading, refetch: refetchAlertSettings } =
     useGetRegionalAlertSettingsQuery(undefined, { skip: !canView, refetchOnMountOrArgChange: true });
   const [saveRegionalAlertSettings, { isLoading: isSavingSettings }] = useSaveRegionalAlertSettingsMutation();
   const [runRegionalAlertEvaluation, { isLoading: isEvaluationRunning }] = useRunRegionalAlertEvaluationMutation();
-  const readForbidden = [dashboardError, regionalAlertsError, settingsError].some((error) => error?.status === 403);
+  const readForbidden = [dashboardError, regionalAlertsError, settingsError, userAnalyticsError].some((error) => error?.status === 403);
   const canManageAlertSettings = canView && !readForbidden && !settingsError && !isSettingsLoading && hasSavedAlertSettings(alertSettingsResponse?.item);
 
   useEffect(() => {
@@ -179,19 +152,6 @@ export default function DiseaseWatchFeed() {
     () => dashboardResponse?.regionalCoverage || [],
     [dashboardResponse]
   );
-  const userAnalytics = dashboardResponse?.userAnalytics || EMPTY_USER_ANALYTICS;
-  const availableRegions = useMemo(
-    () => regionUserData.map((region) => region.region),
-    [regionUserData]
-  );
-
-  useEffect(() => {
-    setSelectedRegions((currentRegions) => {
-      const remaining = currentRegions.filter((region) => availableRegions.includes(region));
-      return remaining.length === currentRegions.length ? currentRegions : remaining;
-    });
-  }, [availableRegions]);
-
   const isRegionalCoverageLoading = isDashboardLoading;
 
   const handleSaveAlertSettings = async (form) => {
@@ -320,7 +280,6 @@ export default function DiseaseWatchFeed() {
         )}
         {activeTab === "regional-coverage" && (
           <RegionalCoverageTab
-            availableRegions={availableRegions}
             errorMessage={
               dashboardError
                 ? getRequestErrorMessage(
@@ -331,22 +290,21 @@ export default function DiseaseWatchFeed() {
             }
             isLoading={isRegionalCoverageLoading}
             onRetry={refetchDashboard}
-            onRegionChange={handleRegionChange}
             regionUserData={regionUserData}
-            selectedRegions={selectedRegions}
           />
         )}
         {activeTab === "user-analytics" && (
           <UserAnalyticsTab
             errorMessage={
-              dashboardError
+              userAnalyticsError
                 ? getRequestErrorMessage(
-                    dashboardError,
+                    userAnalyticsError,
                     "Failed to load user analytics."
                   )
                 : ""
             }
-            isLoading={isDashboardLoading}
+            isLoading={isUserAnalyticsLoading}
+            onRetry={refetchUserAnalytics}
             userAnalytics={userAnalytics}
           />
         )}
