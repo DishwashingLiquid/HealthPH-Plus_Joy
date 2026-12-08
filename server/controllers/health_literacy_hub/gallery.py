@@ -61,8 +61,8 @@ async def gallery_uploads(request: Request):
     return uploads
 
 
-def serialize_gallery(document, admin_id=None):
-    return [{"id": entry["id"], "media": serialize_media(entry.get("media"), admin_id),
+def serialize_gallery(document, *, private=False):
+    return [{"id": entry["id"], "media": serialize_media(entry.get("media"), private=private),
              "caption": entry.get("caption", ""), "alt": entry.get("alt", "")}
             for entry in document.get("galleryImages", [])]
 

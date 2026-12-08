@@ -55,7 +55,6 @@ export const ContentGrid = ({
   content,
   contentType,
   isLoading,
-  loadingContentId,
   onMediaClick,
   onEditClick,
   onShareClick,
@@ -104,7 +103,6 @@ export const ContentGrid = ({
         <ContentCard
           key={`${item.contentOrigin ?? "content"}-${item.id}`}
           item={item}
-          isPreparing={loadingContentId != null && loadingContentId === item.id}
           onMediaClick={onMediaClick}
           onEditClick={onEditClick}
           onShareClick={onShareClick}
@@ -117,7 +115,6 @@ export const ContentGrid = ({
 
 const ContentCard = ({
   item,
-  isPreparing,
   onMediaClick,
   onEditClick,
   onShareClick,
@@ -139,7 +136,6 @@ const ContentCard = ({
       <ArticleContentCard
         item={item}
         canEdit={canEdit}
-        isPreparing={isPreparing}
         onEditClick={onEditClick}
         onMediaClick={onMediaClick}
       />
@@ -384,7 +380,7 @@ const ArticleCardImage = ({ source, alt }) => {
   </>;
 };
 
-const ArticleContentCard = ({ item, canEdit, isPreparing, onEditClick, onMediaClick }) => {
+const ArticleContentCard = ({ item, canEdit, onEditClick, onMediaClick }) => {
   const subtitle = getArticleSubtitle(item);
   const tags = item.tags ?? [];
   const galleryImage = item.galleryImages?.[0];
@@ -398,12 +394,10 @@ const ArticleContentCard = ({ item, canEdit, isPreparing, onEditClick, onMediaCl
   return (
     <div className={`${ARTICLE_CARD_CLASSES} relative isolate transition-shadow hover:shadow-sm`}>
       <button type="button" aria-label={`Open article: ${item.title}`} aria-haspopup="dialog"
-        disabled={isPreparing} aria-busy={isPreparing}
         onClick={() => onMediaClick(item)}
         className="absolute inset-0 z-[1] cursor-pointer rounded-[8px] bg-transparent focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#32418C] focus-visible:outline-offset-[-3px]" />
       <div className="hl-article-card-cover">
         <ArticleCardImage key={imageSource} source={imageSource} alt={imageAlt} />
-        {isPreparing && <LoadingSkeleton className="absolute inset-0 h-full w-full !rounded-none" label="Preparing article preview..." />}
       </div>
       <div className="hl-article-card-content">
         <div className="hl-article-card-header">
@@ -414,7 +408,7 @@ const ArticleContentCard = ({ item, canEdit, isPreparing, onEditClick, onMediaCl
             <PublicationBadge item={item} />
           </div>
           <div className="hl-article-card-actions">
-            {canEdit && <button type="button" disabled={isPreparing} onClick={() => onEditClick(item)} className="prod-btn-base prod-btn-secondary relative z-[2] min-h-[44px]">Edit</button>}
+            {canEdit && <button type="button" onClick={() => onEditClick(item)} className="prod-btn-base prod-btn-secondary relative z-[2] min-h-[44px]">Edit</button>}
           </div>
         </div>
         {subtitle && <p className="mt-[6px] text-left text-[14px] leading-[20px] text-gray-500">

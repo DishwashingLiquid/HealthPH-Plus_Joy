@@ -6,6 +6,7 @@ from controllers.healthLiteracyHubController import (
     create_health_literacy_content,
     delete_health_literacy_content,
     fetch_health_literacy_media,
+    fetch_private_health_literacy_media,
     fetch_health_literacy_analytics_overview,
     fetch_health_literacy_content,
     fetch_mobile_health_literacy_contract,
@@ -87,6 +88,20 @@ router.add_api_route(
     methods=["HEAD"],
     endpoint=fetch_health_literacy_media,
     operation_id="head_health_literacy_media",
+)
+
+# Dashboard media uses the existing web session, with no temporary links.
+router.add_api_route(
+    "/media/{file_id}/private",
+    methods=["GET"],
+    endpoint=fetch_private_health_literacy_media,
+    operation_id="get_private_health_literacy_media",
+)
+router.add_api_route(
+    "/media/{file_id}/private",
+    methods=["HEAD"],
+    endpoint=fetch_private_health_literacy_media,
+    operation_id="head_private_health_literacy_media",
 )
 
 # GET       /health-literacy-hub/{content_type}

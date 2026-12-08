@@ -38,11 +38,11 @@ LANGUAGE_CODE_TO_NAME = {
 }
 
 
-def serialize_content_document(document: dict, admin_id=None) -> dict:
+def serialize_content_document(document: dict, *, private=False) -> dict:
     serialized_document = dict(document)
-    serialized_document["media"] = serialize_media(document.get("media"), admin_id)
-    serialized_document["thumbnail"] = serialize_media(document.get("thumbnail"), admin_id)
-    serialized_document["galleryImages"] = serialize_gallery(document, admin_id)
+    serialized_document["media"] = serialize_media(document.get("media"), private=private)
+    serialized_document["thumbnail"] = serialize_media(document.get("thumbnail"), private=private)
+    serialized_document["galleryImages"] = serialize_gallery(document, private=private)
     for key in ("imageUrl", "mediaUrl", "externalUrl"):
         try:
             serialized_document[key] = external_url(document.get(key))

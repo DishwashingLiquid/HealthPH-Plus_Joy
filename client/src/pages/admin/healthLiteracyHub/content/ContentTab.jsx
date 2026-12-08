@@ -32,7 +32,6 @@ import {
   createEditFormData,
   createMediaPreviewContent,
   getShareUrl,
-  needsPreviewRefresh,
 } from "./contentTabModalHelpers";
 import {
   INITIAL_FORM_DATA,
@@ -43,7 +42,6 @@ import {
   getContentMediaSource,
   getHealthLiteracyVisitorId,
   isAllowedMediaType,
-  normalizeApiContent,
   getMediaSizeError,
 } from "../healthLiteracyHelpers";
 
@@ -59,7 +57,6 @@ const ContentTab = ({ contentTypeLabel }) => {
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [selectedMediaContent, setSelectedMediaContent] = useState(null);
   const [editingContent, setEditingContent] = useState(null);
-  const [preparingContentId, setPreparingContentId] = useState(null);
   const [formData, setFormData] = useState(INITIAL_FORM_DATA);
 
   const contentType = TAB_CONTENT_TYPES[contentTypeLabel];
@@ -97,29 +94,6 @@ const ContentTab = ({ contentTypeLabel }) => {
       URL.revokeObjectURL(formData.mediaPreview);
     }
   }, [formData.mediaPreview]);
-
-  // Keep media references current after an explicit fetch or content edit,
-  // without replacing unsaved form fields.
-  useEffect(() => {
-    setFormData((previous) => {
-      const fresh = fetchedContent.find((item) => item.id === editingContent?.id);
-      if (!fresh) return previous;
-      return { ...previous,
-        ...(!previous.media && !previous.removeMedia ? { existingMedia: fresh.media,
-          mediaPreview: getContentMediaSource(fresh.media) || null } : {}),
-        galleryImages: (previous.galleryImages || []).map((image) => {
-          const media = fresh.galleryImages?.find((entry) => entry.id === image.id)?.media
-            || (image.id === `main-${fresh.media?.fileId}` ? fresh.media : null);
-          return media && !image.file ? { ...image, media } : image;
-        }),
-      };
-    });
-    setSelectedMediaContent((previous) => {
-      if (!previous) return previous;
-      const fresh = fetchedContent.find((item) => item.id === previous.item?.id);
-      return fresh ? { ...previous, media: fresh.media, item: { ...previous.item, ...fresh } } : previous;
-    });
-  }, [fetchedContent, editingContent?.id]);
 
   useEffect(() => {
     const topic = searchQuery.trim();
@@ -162,39 +136,15 @@ const ContentTab = ({ contentTypeLabel }) => {
     setIsCreateModalOpen(true);
   };
 
-  const getPreviewItem = async (item) => {
-    if (!needsPreviewRefresh(item)) return item;
-    setPreparingContentId(item.id);
-    try {
-      const items = await refetch().unwrap();
-      const fresh = normalizeApiContent(items).find((entry) => entry.id === item.id);
-      if (!fresh) throw new Error("This content is no longer available.");
-      return { ...fresh, contentType: contentTypeLabel };
-    } finally {
-      setPreparingContentId(null);
-    }
-  };
-
-  const handleEditClick = async (item) => {
+  const handleEditClick = (item) => {
     if (item.contentOrigin !== "api") return;
-    try {
-      const fresh = await getPreviewItem(item);
-      setEditingContent(fresh);
-      setFormData(createEditFormData({ item: fresh, contentTypeLabel }));
-      setIsEditModalOpen(true);
-    } catch (error) {
-      showToast({ iconName: "Error", color: "destructive", message: getRequestErrorMessage(error, "Unable to open this content for editing. Please try again.") });
-    }
+    setEditingContent(item);
+    setFormData(createEditFormData({ item, contentTypeLabel }));
+    setIsEditModalOpen(true);
   };
 
-  const handleMediaPreviewClick = async (item) => {
+  const handleMediaPreviewClick = (item) => {
     stopCardPreviews();
-    try {
-      item = await getPreviewItem(item);
-    } catch (error) {
-      showToast({ iconName: "Error", color: "destructive", message: getRequestErrorMessage(error, "Unable to open this preview. Please try again.") });
-      return;
-    }
     createHealthLiteracyAnalyticsEvent({
       eventType: "content_opened",
       contentId: item.id ? String(item.id) : undefined,
@@ -245,13 +195,7 @@ const ContentTab = ({ contentTypeLabel }) => {
     }
   };
 
-  const handleDownloadClick = async (item) => {
-    try {
-      item = await getPreviewItem(item);
-    } catch (error) {
-      showToast({ iconName: "Error", color: "destructive", message: getRequestErrorMessage(error, "Unable to prepare this download. Please try again.") });
-      return;
-    }
+  const handleDownloadClick = (item) => {
     const mediaSource = getContentMediaSource(item.media) || item.imageUrl;
 
     if (!mediaSource) {
@@ -522,7 +466,6 @@ const ContentTab = ({ contentTypeLabel }) => {
               content={filteredContent}
               contentType={contentTypeLabel}
               isLoading={isInitialLoading}
-              loadingContentId={preparingContentId}
               onMediaClick={handleMediaPreviewClick}
               onEditClick={handleEditClick}
               onShareClick={handleShareClick}

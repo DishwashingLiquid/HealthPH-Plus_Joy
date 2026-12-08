@@ -11,7 +11,6 @@ from bson.errors import InvalidId
 from fastapi import HTTPException
 from fastapi.responses import Response, StreamingResponse
 from gridfs import NoFile
-from jose import JWTError, jwt
 from helpers.fileStorageHelpers import BLOCK_SIZE, GridFSFileStore
 
 BUCKET_NAME = "health_literacy_media"
@@ -19,7 +18,6 @@ IMAGE_TYPES = {"image/jpeg", "image/png", "image/gif", "image/webp"}
 VIDEO_TYPES = {"video/mp4", "video/quicktime", "video/webm"}
 IMAGE_LIMIT = 25 * 1024 * 1024
 VIDEO_LIMIT = 250 * 1024 * 1024
-PREVIEW_SECONDS = 900
 logger = logging.getLogger(__name__)
 
 
@@ -72,33 +70,7 @@ def external_url(value):
     return value
 
 
-def preview_url(file_id, user_id):
-    secret = os.getenv("SECRET_KEY")
-    if not secret:
-        raise RuntimeError("SECRET_KEY is required for admin media previews")
-    token = jwt.encode({"sub": str(user_id), "fileId": str(file_id),
-                        "purpose": "hub-media-preview", "aud": "hub-media-preview",
-                        "exp": datetime.now(timezone.utc) + timedelta(seconds=PREVIEW_SECONDS)},
-                       secret, algorithm="HS256")
-    return f"{media_url(file_id)}?preview={quote(token)}"
-
-
-def preview_authorized(token, file_id, users):
-    if not token:
-        return False
-    try:
-        payload = jwt.decode(token, os.getenv("SECRET_KEY", ""), algorithms=["HS256"],
-                             audience="hub-media-preview")
-        if payload.get("purpose") != "hub-media-preview" or payload.get("fileId") != str(file_id):
-            return False
-        user = users.find_one({"_id": ObjectId(payload["sub"])})
-        return bool(user and (user.get("user_type") in {"Admin", "SUPERADMIN"}
-                             or user.get("role_label") in {"Admin", "SUPERADMIN"}))
-    except (JWTError, InvalidId, ValueError, KeyError, TypeError):
-        return False
-
-
-def serialize_media(media, admin_id=None):
+def serialize_media(media, *, private=False):
     if not isinstance(media, dict):
         return None
     if not media.get("fileId"):
@@ -106,8 +78,8 @@ def serialize_media(media, admin_id=None):
     result = {key: media[key] for key in ("fileId", "filename", "contentType", "size", "sha256") if key in media}
     result["fileId"] = str(result["fileId"])
     result["url"] = media_url(result["fileId"])
-    if admin_id:
-        result["previewUrl"] = preview_url(result["fileId"], admin_id)
+    if private:
+        result["privateUrl"] = result["url"] + "/private"
     return result
 
 

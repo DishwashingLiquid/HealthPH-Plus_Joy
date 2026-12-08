@@ -4,21 +4,6 @@ import {
   normalizeContentTags,
 } from "../healthLiteracyHelpers";
 import { formatPhDateTimeInput } from "../../../../utils/dateTimeHelpers";
-import { getTokenExpiry } from "../../../../utils/authSession";
-
-export const needsPreviewRefresh = (item, now = Date.now()) => {
-  const media = [item.media, item.thumbnail, ...(item.galleryImages || []).map((image) => image.media)];
-  return media.some((file) => {
-    if (!file?.previewUrl) return false;
-    try {
-      const token = new URL(file.previewUrl, "https://local.invalid").searchParams.get("preview");
-      const expiry = getTokenExpiry(token);
-      return token && (expiry === null || expiry <= now + 30000);
-    } catch {
-      return true;
-    }
-  });
-};
 
 export const createEditFormData = ({ item, contentTypeLabel }) => {
   const mainImage = contentTypeLabel === "Articles" && item.media?.fileId && item.media?.contentType?.startsWith("image/")

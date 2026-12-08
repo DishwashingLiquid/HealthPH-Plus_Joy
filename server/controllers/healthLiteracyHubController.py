@@ -7,10 +7,11 @@ from fastapi.responses import JSONResponse
 from typing_extensions import Annotated
 
 from middleware.requireRole import require_role
+from middleware.requireAuth import require_auth
 from models.healthLiteracyHubAnalytics import HealthLiteracyAnalyticsEvent
 from helpers.dateTimeHelpers import get_ph_datetime
 from config.database import analytics_events_collection, content_collection, user_collection
-from helpers.health_literacy.media import external_url, media_response, preview_authorized, public_api_base_url
+from helpers.health_literacy.media import external_url, media_response, public_api_base_url
 from controllers.health_literacy_hub.gallery import gallery_uploads, prepare_gallery, store_gallery
 from controllers.health_literacy_hub.analytics import (
     build_analytics_event_document,
@@ -113,7 +114,7 @@ def fetch_health_literacy_content(
     response: Response,
 ):
     response.headers["Cache-Control"] = "private, no-store"
-    return [serialize_content_document(item, str(current_user["_id"])) for item in
+    return [serialize_content_document(item, private=True) for item in
             content_collection.find(content_match(content_type)).sort(
                 [("isPinned", -1), ("pinnedAt", -1), ("createdAt", -1)])]
 
@@ -194,16 +195,29 @@ def fetch_website_health_literacy_content_by_type(content_type: str):
 """
 @desc     Fetch Health Literacy Hub uploaded media
 route     GET/HEAD api/health-literacy-hub/media/{file_id}
-@access   Published content or authorized admin preview
+@access   Published content
 """
 
 
-def fetch_health_literacy_media(file_id: str, request: Request, preview: str | None = None):
-    authorized = preview_authorized(preview, file_id, user_collection)
-    return media_response(get_media_store(), file_id, request, admin=authorized)
+def fetch_health_literacy_media(file_id: str, request: Request):
+    return media_response(get_media_store(), file_id, request)
 
 
+async def require_media_user(request: Request):
+    # Native images/videos send the existing dashboard cookie. API clients may
+    # use the same Bearer token as other dashboard requests.
+    scheme, _, bearer = request.headers.get("authorization", "").partition(" ")
+    token = bearer if scheme.lower() == "bearer" else request.cookies.get("token", "")
+    user_id = require_auth(token=token)
+    return await require_role(["Admin", "SUPERADMIN"])(user_id=user_id)
 
+
+def fetch_private_health_literacy_media(
+    file_id: str,
+    request: Request,
+    current_user: Annotated[dict, Depends(require_media_user)],
+):
+    return media_response(get_media_store(), file_id, request, admin=True)
 
 
 """
@@ -367,7 +381,7 @@ def create_health_literacy_content(
         headers={"Cache-Control": "private, no-store"},
         content={
             "message": "Health Literacy Hub content created successfully",
-            "content": serialize_content_document(new_content, str(current_user["_id"])),
+            "content": serialize_content_document(new_content, private=True),
         },
     )
 
@@ -507,7 +521,7 @@ def update_health_literacy_content(
         headers={"Cache-Control": "private, no-store"},
         content={
             "message": "Health Literacy Hub content updated successfully",
-            "content": serialize_content_document(updated_content, str(current_user["_id"])),
+            "content": serialize_content_document(updated_content, private=True),
         },
     )
 
@@ -533,7 +547,7 @@ def delete_health_literacy_content(
         )
 
     deleted_content = find_content(content_type, content_id)
-    response_content = serialize_content_document(deleted_content, str(current_user["_id"]))
+    response_content = serialize_content_document(deleted_content, private=True)
     delete_content(deleted_content)
     delete_media_file(content_type, deleted_content.get("media"))
     delete_media_file(content_type, deleted_content.get("thumbnail"))
