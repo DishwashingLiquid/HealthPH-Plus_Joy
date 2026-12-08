@@ -6,8 +6,6 @@ export {
   ANALYTICS_REGIONS,
   ANALYTICS_TIME_RANGES,
   DEFAULT_ANALYTICS_OVERVIEW,
-  HEALTH_LITERACY_LANGUAGE_LIMIT,
-  HEALTH_LITERACY_LANGUAGE_OPTIONS,
   HEALTH_LITERACY_VISITOR_ID_KEY,
   ILLUSTRATIONS,
   INITIAL_FORM_DATA,
@@ -153,10 +151,6 @@ export const getContentFormValidationError = (formData, contentTypeLabel) => {
 
   if (!formData.description.trim()) {
     return "Please enter a description";
-  }
-
-  if (!String(formData.language ?? "").trim()) {
-    return "Please select a language";
   }
 
   if (

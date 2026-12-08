@@ -58,6 +58,7 @@ const ArticleItem = ({ article, articlePage, isLoading, onPreviewClick }) => {
           {displayDate && <p className="date">{displayDate}</p>}
         </div>
         <h3 className="article-title">{articleTitle}</h3>
+        {article.organization && <p className="hl-meta">Organization: {article.organization}</p>}
         <p className="article-preview">{articlePreview}</p>
         {isPreviewContent ? (
           <button
@@ -107,6 +108,7 @@ export const ArticleItemSkeleton = () => {
           <div className="article-skeleton-block article-skeleton-line"></div>
           <div className="article-skeleton-block article-skeleton-line article-skeleton-line-short"></div>
         </div>
+        <div className="article-skeleton-block article-skeleton-line article-skeleton-line-short"></div>
         <div className="article-skeleton-preview">
           <div className="article-skeleton-block article-skeleton-line"></div>
           <div className="article-skeleton-block article-skeleton-line"></div>

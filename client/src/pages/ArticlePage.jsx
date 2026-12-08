@@ -40,6 +40,7 @@ const ArticlePageContent = () => {
         <header className="hl-reading-header">
           <h1>{article.articleTitle}</h1>
           <p className="hl-meta">{[article.contentTypeLabel, article.readDuration, formatContentDate(article.datePublished)].filter(Boolean).join(" · ")}</p>
+          {article.organization && <p className="hl-meta">Organization: {article.organization}</p>}
           {article.tags?.length > 0 && <p className="hl-meta">{article.tags.join(", ")}</p>}
         </header>
         <div className="hl-article-attachment"><Attachment article={article} onImageOpen={showHero} /></div>

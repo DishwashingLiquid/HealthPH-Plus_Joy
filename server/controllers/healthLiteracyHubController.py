@@ -1,4 +1,3 @@
-from datetime import datetime
 from typing import Optional
 from uuid import uuid4
 
@@ -41,7 +40,6 @@ from controllers.health_literacy_hub.serialization import (
     serialize_public_content,
     serialize_mobile_contract_content,
     serialize_content_document,
-    validate_content_language,
 )
 
 
@@ -71,27 +69,6 @@ def _serialize_mobile_contract_items(
             matching_documents.append(serialize_mobile_contract_content(item))
 
     return matching_documents
-
-
-def _parse_optional_datetime(value: Optional[str]) -> Optional[str]:
-    normalized_value = str(value or "").strip()
-    if not normalized_value:
-        return None
-
-    try:
-        parsed_datetime = datetime.fromisoformat(normalized_value.replace("Z", "+00:00"))
-    except ValueError as error:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid publishedDate value",
-        ) from error
-
-    return parsed_datetime.isoformat()
-
-
-def _parse_optional_string(value: Optional[str]) -> Optional[str]:
-    normalized_value = str(value or "").strip()
-    return normalized_value or None
 
 
 async def _article_short_preview(request: Request, shortPreview: Annotated[Optional[str], Form()] = None):
@@ -279,11 +256,7 @@ def create_health_literacy_content(
     tags: Annotated[Optional[str], Form()] = "",
     topics: Annotated[Optional[str], Form()] = "",
     diseases: Annotated[Optional[str], Form()] = "",
-    language: Annotated[Optional[str], Form()] = "",
     duration: Annotated[Optional[str], Form()] = None,
-    source: Annotated[Optional[str], Form()] = "",
-    author: Annotated[Optional[str], Form()] = "",
-    publishedDate: Annotated[Optional[str], Form()] = None,
     externalUrl: Annotated[Optional[str], Form()] = "",
     mediaUrl: Annotated[Optional[str], Form()] = "",
     publishToMobile: Annotated[bool, Form()] = False,
@@ -320,8 +293,7 @@ def create_health_literacy_content(
     created_by = get_user_snapshot(current_user)
     normalized_topics = parse_string_list(topics)
     normalized_diseases = parse_string_list(diseases)
-    normalized_language = str(language or "").strip()
-    normalized_published_date = _parse_optional_datetime(publishedDate)
+    is_published = bool(publishToMobile or publishToWebsite)
 
     new_content = {
         "id": str(uuid4()),
@@ -331,18 +303,17 @@ def create_health_literacy_content(
         "tags": parse_string_list(tags),
         "topics": normalized_topics,
         "diseases": normalized_diseases,
-        "language": validate_content_language(normalized_language),
+        "language": "en",
         "media": None,
         "thumbnail": None,
         "duration": normalize_video_duration(content_type, duration),
-        "source": _parse_optional_string(source),
-        "author": _parse_optional_string(author),
-        "publishedDate": normalized_published_date,
+        "organization": str(current_user.get("organization") or "").strip(),
+        "publishedDate": created_at.isoformat() if is_published else None,
         "externalUrl": external_url(externalUrl),
         "mediaUrl": external_url(mediaUrl),
         "publishToMobile": publishToMobile,
         "publishToWebsite": publishToWebsite,
-        "isPublished": bool(publishToMobile or publishToWebsite),
+        "isPublished": is_published,
         "createdAt": created_at.isoformat(),
         "updatedAt": created_at.isoformat(),
         "lastReviewedAt": created_at.isoformat(),
@@ -405,11 +376,7 @@ def update_health_literacy_content(
     tags: Annotated[Optional[str], Form()] = "",
     topics: Annotated[Optional[str], Form()] = "",
     diseases: Annotated[Optional[str], Form()] = "",
-    language: Annotated[Optional[str], Form()] = "",
     duration: Annotated[Optional[str], Form()] = None,
-    source: Annotated[Optional[str], Form()] = "",
-    author: Annotated[Optional[str], Form()] = "",
-    publishedDate: Annotated[Optional[str], Form()] = None,
     externalUrl: Annotated[Optional[str], Form()] = "",
     mediaUrl: Annotated[Optional[str], Form()] = "",
     publishToMobile: Annotated[bool, Form()] = False,
@@ -456,8 +423,7 @@ def update_health_literacy_content(
     updated_at = get_ph_datetime()
     normalized_topics = parse_string_list(topics)
     normalized_diseases = parse_string_list(diseases)
-    normalized_language = str(language or "").strip()
-    normalized_published_date = _parse_optional_datetime(publishedDate)
+    is_published = bool(publishToMobile or publishToWebsite)
     updated_content = {
         **current_content,
         "title": title.strip(),
@@ -467,7 +433,6 @@ def update_health_literacy_content(
         "tags": parse_string_list(tags),
         "topics": normalized_topics,
         "diseases": normalized_diseases,
-        "language": validate_content_language(normalized_language),
         "media": updated_media,
         "thumbnail": updated_thumbnail,
         "duration": normalize_video_duration(
@@ -475,14 +440,14 @@ def update_health_literacy_content(
             duration,
             current_content.get("duration"),
         ),
-        "source": _parse_optional_string(source),
-        "author": _parse_optional_string(author),
-        "publishedDate": normalized_published_date,
+        "publishedDate": current_content.get("publishedDate") or (
+            updated_at.isoformat() if is_published else None
+        ),
         "externalUrl": external_url(externalUrl),
         "mediaUrl": external_url(mediaUrl),
         "publishToMobile": publishToMobile,
         "publishToWebsite": publishToWebsite,
-        "isPublished": bool(publishToMobile or publishToWebsite),
+        "isPublished": is_published,
         "updatedAt": updated_at.isoformat(),
         "lastReviewedAt": updated_at.isoformat(),
         "updatedBy": get_user_snapshot(current_user),

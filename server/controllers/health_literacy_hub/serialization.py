@@ -214,8 +214,7 @@ def serialize_mobile_contract_content(document: dict) -> dict:
         "contentType": mobile_content_type,
         "title": str(document.get("title") or "").strip(),
         "description": str(document.get("description") or "").strip(),
-        "source": str(document.get("source") or "").strip() or None,
-        "author": str(document.get("author") or "").strip() or None,
+        "organization": str(document.get("organization") or "").strip() or None,
         "publishedDate": document.get("publishedDate"),
         "externalUrl": serialized_document.get("externalUrl"),
         "imageUrl": image_url,
@@ -245,17 +244,6 @@ def normalize_video_duration(
 
     duration_value = duration if duration is not None else fallback
     return str(duration_value or "").strip()
-
-
-def validate_content_language(explicit_language: Optional[str]) -> str:
-    language_code = normalize_language_code(explicit_language)
-    if not language_code:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Please select a language",
-        )
-
-    return language_code
 
 
 def get_user_snapshot(current_user: Optional[dict]) -> dict:

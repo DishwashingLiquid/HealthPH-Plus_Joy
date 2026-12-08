@@ -14,9 +14,7 @@ export const filterContentItems = (content, searchQuery) => {
     const searchableText = [
       item.title,
       item.description,
-      item.source,
-      item.author,
-      item.language,
+      item.organization,
       item.tags ? item.tags.join(" ") : "",
       item.topics ? item.topics.join(" ") : "",
       item.diseases ? item.diseases.join(" ") : "",

@@ -3,7 +3,6 @@ import {
   getContentViewCount,
   normalizeContentTags,
 } from "../healthLiteracyHelpers";
-import { formatPhDateTimeInput } from "../../../../utils/dateTimeHelpers";
 
 export const createEditFormData = ({ item, contentTypeLabel }) => {
   const mainImage = contentTypeLabel === "Articles" && item.media?.fileId && item.media?.contentType?.startsWith("image/")
@@ -15,10 +14,6 @@ export const createEditFormData = ({ item, contentTypeLabel }) => {
     tags: normalizeContentTags(item.tags).join(", "),
     topics: normalizeContentTags(item.topics).join(", "),
     diseases: normalizeContentTags(item.diseases).join(", "),
-    language: item.language ?? "en",
-    source: item.source ?? "",
-    author: item.author ?? "",
-    publishedDate: formatPhDateTimeInput(item.publishedDate),
     ...(contentTypeLabel !== "Articles" ? { externalUrl: item.externalUrl ?? "", mediaUrl: item.mediaUrl === item.media?.url ? "" : item.mediaUrl ?? "" } : {}),
     media: null,
     mediaPreview: mainImage ? null : getContentMediaSource(item.media) || null,
@@ -71,10 +66,6 @@ export const buildContentFormPayload = ({
   payload.append("tags", JSON.stringify(normalizeContentTags(formData.tags)));
   payload.append("topics", JSON.stringify(normalizeContentTags(formData.topics)));
   payload.append("diseases", JSON.stringify(normalizeContentTags(formData.diseases)));
-  payload.append("language", formData.language || "en");
-  payload.append("source", formData.source);
-  payload.append("author", formData.author);
-  payload.append("publishedDate", formData.publishedDate || "");
   if (contentTypeLabel !== "Articles") {
     payload.append("externalUrl", formData.externalUrl);
     payload.append("mediaUrl", formData.mediaUrl);

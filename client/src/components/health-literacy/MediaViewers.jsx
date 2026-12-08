@@ -11,7 +11,7 @@ import { formatContentDate, getArticleGalleryImages, getResourceImageSource, get
 export function ContentDetails({ article }) {
   return <header className="hl-details">
     <h1>{article.articleTitle}</h1>
-    <p className="hl-meta">{[article.contentTypeLabel, formatContentDate(article.datePublished), article.author].filter(Boolean).join(" · ")}</p>
+    <p className="hl-meta">{[article.contentTypeLabel, formatContentDate(article.datePublished), article.organization && `Organization: ${article.organization}`].filter(Boolean).join(" · ")}</p>
     {article.articlePreview && <p className="hl-description">{article.articlePreview}</p>}
   </header>;
 }

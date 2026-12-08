@@ -108,7 +108,7 @@ export const normalizeDashboardContent = (item) => {
     resourceType,
     articleTitle: item.title ?? "Untitled content",
     articleSlug: getDashboardContentSlug(item),
-    datePublished: item.publishedDate ?? item.createdAt,
+    datePublished: item.publishedDate,
     articlePreview: resourceType === "article" ? getArticleSubtitle(item) : item.description || "",
     articleImage: "",
     articleImageCaption: item.title ?? "",

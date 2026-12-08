@@ -34,10 +34,6 @@ export const INITIAL_FORM_DATA = {
   tags: "",
   topics: "",
   diseases: "",
-  language: "en",
-  source: "",
-  author: "",
-  publishedDate: "",
   externalUrl: "",
   mediaUrl: "",
   media: null,
@@ -52,20 +48,6 @@ export const INITIAL_FORM_DATA = {
   publishToMobile: false,
   publishToWebsite: false,
 };
-
-export const HEALTH_LITERACY_LANGUAGE_LIMIT = 5;
-
-export const HEALTH_LITERACY_LANGUAGE_OPTIONS = [
-  ["en", "English"],
-  ["fil", "Filipino"],
-  ["ceb", "Cebuano"],
-  ["ilo", "Ilocano"],
-  ["hil", "Hiligaynon"],
-].map(([value, label], index) => ({
-  value,
-  label,
-  order: index,
-}));
 
 export const ANALYTICS_TIME_RANGES = [
   { value: "last-7-days", label: "Last 7 days", days: 7 },

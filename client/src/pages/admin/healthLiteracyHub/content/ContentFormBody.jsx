@@ -1,9 +1,6 @@
 /* eslint-disable react/prop-types */
 import Icon from "../../../../components/Icon";
 import ArticleGalleryEditor from "./ArticleGalleryEditor";
-import {
-  HEALTH_LITERACY_LANGUAGE_OPTIONS,
-} from "../healthLiteracyHelpers";
 
 const CONTENT_FORM_GUIDANCE = {
   Videos: {
@@ -31,6 +28,7 @@ export const ContentFormBody = ({
   formData,
   uploadRule,
   mode,
+  organization,
   onFormChange,
   onMediaChange,
   onThumbnailChange,
@@ -84,68 +82,17 @@ export const ContentFormBody = ({
           rows="5"
         />
       </div>
-      <div className="grid grid-cols-1 gap-[12px] sm:grid-cols-2">
-        <div>
-          <label className="mb-[8px] block text-[14px] font-medium text-gray-800">
-            Language *
-          </label>
-          <select
-            name="language"
-            value={formData.language}
-            onChange={onFormChange}
-            className="h-[44px] w-full rounded-[8px] border border-[#E5E5E5] bg-white px-[12px] py-[10px] text-[14px] focus:border-[#6A8EB5] focus:outline-none"
-          >
-            {HEALTH_LITERACY_LANGUAGE_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label className="mb-[8px] block text-[14px] font-medium text-gray-800">
-            Published Date
-          </label>
-          <input
-            type="datetime-local"
-            name="publishedDate"
-            value={formData.publishedDate}
-            onChange={onFormChange}
-            className="w-full rounded-[8px] border border-[#E5E5E5] px-[12px] py-[10px] text-[14px] focus:border-[#6A8EB5] focus:outline-none"
-          />
-          <p className={helperTextClassName}>
-            Optional. Use this when the public publish date should differ from the
-            save date.
-          </p>
-        </div>
-      </div>
-      <div className="grid grid-cols-1 gap-[12px] sm:grid-cols-2">
-        <div>
-          <label className="mb-[8px] block text-[14px] font-medium text-gray-800">
-            Source
-          </label>
-          <input
-            type="text"
-            name="source"
-            value={formData.source}
-            onChange={onFormChange}
-            placeholder="e.g. DOH, WHO"
-            className="w-full rounded-[8px] border border-[#E5E5E5] px-[12px] py-[10px] text-[14px] focus:border-[#6A8EB5] focus:outline-none"
-          />
-        </div>
-        <div>
-          <label className="mb-[8px] block text-[14px] font-medium text-gray-800">
-            Author
-          </label>
-          <input
-            type="text"
-            name="author"
-            value={formData.author}
-            onChange={onFormChange}
-            placeholder="Enter author name"
-            className="w-full rounded-[8px] border border-[#E5E5E5] px-[12px] py-[10px] text-[14px] focus:border-[#6A8EB5] focus:outline-none"
-          />
-        </div>
+      <div>
+        <label htmlFor={`health-literacy-organization-${mode}`} className="mb-[8px] block text-[14px] font-medium text-gray-800">
+          Organization
+        </label>
+        <input
+          id={`health-literacy-organization-${mode}`}
+          type="text"
+          value={organization || ""}
+          readOnly
+          className="w-full rounded-[8px] border border-[#E5E5E5] bg-[#F2F4F7] px-[12px] py-[10px] text-[14px] text-gray-600"
+        />
       </div>
       <div className="grid grid-cols-1 gap-[12px]">
         <div>
@@ -338,8 +285,8 @@ export const ContentFormBody = ({
           Publish Options
         </p>
         <p className={`${helperTextClassName} mb-[10px] mt-0`}>
-          Select one or both destinations for public visibility. Leave both
-          unchecked to keep this content as a draft in admin only.
+          Select mobile and/or website to publish when you save. Leave both
+          unchecked to save as a draft.
         </p>
         <div className="flex flex-col gap-[10px]">
           <label className="flex items-center gap-[10px] text-[14px] text-gray-700">

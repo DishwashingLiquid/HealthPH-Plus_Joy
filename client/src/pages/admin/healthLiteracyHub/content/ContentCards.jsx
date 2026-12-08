@@ -36,6 +36,7 @@ function ArticleListSkeleton() {
                 <div className="h-[44px] w-[60px] rounded-[10px] bg-[#E4E7EB]" />
               </div>
             </div>
+            <div className="mt-[6px] h-[14px] w-[45%] rounded-[6px] bg-[#E4E7EB]" />
             <div className="mt-[6px] h-[14px] w-[90%] rounded-[6px] bg-[#E4E7EB]" />
             <div className="mt-[14px] flex flex-wrap gap-[8px]">
               <div className="h-[28px] w-[130px] rounded-[6px] bg-[#E4E7EB]" />
@@ -411,6 +412,9 @@ const ArticleContentCard = ({ item, canEdit, onEditClick, onMediaClick }) => {
             {canEdit && <button type="button" onClick={() => onEditClick(item)} className="prod-btn-base prod-btn-secondary relative z-[2] min-h-[44px]">Edit</button>}
           </div>
         </div>
+        {item.organization && <p className="mt-[6px] text-left text-[13px] text-gray-500">
+          Organization: {item.organization}
+        </p>}
         {subtitle && <p className="mt-[6px] text-left text-[14px] leading-[20px] text-gray-500">
           {subtitle}
         </p>}
@@ -427,7 +431,7 @@ const ArticleContentCard = ({ item, canEdit, onEditClick, onMediaClick }) => {
           </div>
         )}
         <div className="hl-article-card-support text-[13px] font-semibold text-gray-700">
-          <span>Published: {formatPhDate(item.publishedDate)}</span>
+          <span>{item.publishedDate ? `Published: ${formatPhDate(item.publishedDate)}` : "Not published"}</span>
           <span className="ml-auto shrink-0">Views: {formatNumber(getContentViewCount(item))}</span>
         </div>
       </div>

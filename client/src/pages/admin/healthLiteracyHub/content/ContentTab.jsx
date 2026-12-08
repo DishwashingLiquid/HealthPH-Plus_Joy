@@ -494,6 +494,7 @@ const ContentTab = ({ contentTypeLabel }) => {
             formData={formData}
             uploadRule={uploadRule}
             mode={isEditModalOpen ? "edit" : "create"}
+            organization={isEditModalOpen ? editingContent.organization : user?.organization}
             onFormChange={handleFormChange}
             onMediaChange={handleMediaChange}
             onThumbnailChange={handleThumbnailChange}
