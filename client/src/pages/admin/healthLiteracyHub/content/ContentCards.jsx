@@ -3,6 +3,9 @@ import { useState } from "react";
 import VideoCardPreview from "../../../../components/health-literacy/VideoCardPreview";
 import { attachmentKind, GENERIC_ARTICLE_THUMBNAIL } from "../../../../utils/healthLiteracyMedia";
 import Icon from "../../../../components/Icon";
+import LoadingSkeleton from "../../../../components/LoadingSkeleton";
+import { formatPhDate } from "../../../../utils/dateTimeHelpers";
+import { getArticleSubtitle } from "../../../../utils/healthLiteracyWebsiteContent";
 import {
   getContentDownloadCount,
   getContentLikeCount,
@@ -11,16 +14,55 @@ import {
   formatNumber,
 } from "../healthLiteracyHelpers";
 
+const ARTICLE_LIST_CLASSES = "hl-article-list flex w-full flex-col gap-[10px]";
+const ARTICLE_CARD_CLASSES = "hl-content-card hl-article-card w-full rounded-[8px] border border-[#E5E5E5] bg-white p-[18px] text-left";
+
+function ArticleListSkeleton() {
+  return (
+    <div role="status" className={ARTICLE_LIST_CLASSES}>
+      <span className="sr-only">Loading articles...</span>
+      {Array.from({ length: 3 }, (_, index) => (
+        <div key={index} aria-hidden="true" className={ARTICLE_CARD_CLASSES}>
+          <div className="hl-article-card-cover">
+            <div className="absolute inset-0 animate-pulse bg-[#E4E7EB] motion-reduce:animate-none" />
+          </div>
+          <div className="hl-article-card-content animate-pulse motion-reduce:animate-none">
+            <div className="hl-article-card-header">
+              <div className="hl-content-card-heading">
+                <div className="h-[22px] w-[70%] rounded-[6px] bg-[#E4E7EB]" />
+                <div className="mt-[8px] h-[20px] w-[150px] max-w-full rounded-[6px] bg-[#E4E7EB]" />
+              </div>
+              <div className="hl-article-card-actions">
+                <div className="h-[44px] w-[60px] rounded-[10px] bg-[#E4E7EB]" />
+              </div>
+            </div>
+            <div className="mt-[6px] h-[14px] w-[90%] rounded-[6px] bg-[#E4E7EB]" />
+            <div className="mt-[14px] flex flex-wrap gap-[8px]">
+              <div className="h-[28px] w-[130px] rounded-[6px] bg-[#E4E7EB]" />
+            </div>
+            <div className="hl-article-card-support">
+              <div className="h-[14px] w-[150px] max-w-full rounded-[6px] bg-[#E4E7EB]" />
+              <div className="ml-auto h-[14px] w-[70px] shrink-0 rounded-[6px] bg-[#E4E7EB]" />
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export const ContentGrid = ({
   content,
   contentType,
   isLoading,
+  loadingContentId,
   onMediaClick,
   onEditClick,
   onShareClick,
   onDownloadClick,
 }) => {
   if (isLoading) {
+    if (contentType === "Articles") return <ArticleListSkeleton />;
     return (
       <div role="status" className="flex flex-col items-center justify-center rounded-[12px] border border-[#E5E5E5] bg-white p-[40px] text-center">
         <p className="text-[16px] font-medium text-gray-600">
@@ -54,7 +96,7 @@ export const ContentGrid = ({
     <div
       className={
         contentType === "Articles"
-          ? "hl-article-list flex w-full flex-col gap-[10px]"
+          ? ARTICLE_LIST_CLASSES
           : "grid grid-cols-1 gap-[10px] md:grid-cols-2 lg:grid-cols-3"
       }
     >
@@ -62,6 +104,7 @@ export const ContentGrid = ({
         <ContentCard
           key={`${item.contentOrigin ?? "content"}-${item.id}`}
           item={item}
+          isPreparing={loadingContentId != null && loadingContentId === item.id}
           onMediaClick={onMediaClick}
           onEditClick={onEditClick}
           onShareClick={onShareClick}
@@ -74,6 +117,7 @@ export const ContentGrid = ({
 
 const ContentCard = ({
   item,
+  isPreparing,
   onMediaClick,
   onEditClick,
   onShareClick,
@@ -95,6 +139,7 @@ const ContentCard = ({
       <ArticleContentCard
         item={item}
         canEdit={canEdit}
+        isPreparing={isPreparing}
         onEditClick={onEditClick}
         onMediaClick={onMediaClick}
       />
@@ -319,18 +364,28 @@ const VideoContentCard = ({ item, mediaSource, canEdit, onMediaClick, onEditClic
 const ArticleCardImage = ({ source, alt }) => {
   const [useFallback, setUseFallback] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
   const src = useFallback ? GENERIC_ARTICLE_THUMBNAIL : source;
 
-  if (unavailable) return <span className="hl-meta">Article image unavailable</span>;
+  if (unavailable) return <span role="status" className="flex h-full items-center justify-center p-[12px] text-sm text-gray-500">Article image unavailable</span>;
 
-  return <img src={src} alt={useFallback ? "" : alt} onError={() => {
-    if (src === GENERIC_ARTICLE_THUMBNAIL) setUnavailable(true);
-    else setUseFallback(true);
-  }} />;
+  return <>
+    {isLoading && <LoadingSkeleton className="absolute inset-0 h-full w-full !rounded-none" label="Loading article image..." />}
+    <img src={src} alt={useFallback ? "" : alt} style={{ opacity: isLoading ? 0 : 1 }}
+      onLoad={() => setIsLoading(false)} onError={() => {
+        if (src === GENERIC_ARTICLE_THUMBNAIL) {
+          setUnavailable(true);
+          setIsLoading(false);
+        } else {
+          setUseFallback(true);
+          setIsLoading(true);
+        }
+      }} />
+  </>;
 };
 
-const ArticleContentCard = ({ item, canEdit, onEditClick, onMediaClick }) => {
-  const subtitle = String(item.shortPreview?.trim() || item.description || "").slice(0, 75);
+const ArticleContentCard = ({ item, canEdit, isPreparing, onEditClick, onMediaClick }) => {
+  const subtitle = getArticleSubtitle(item);
   const tags = item.tags ?? [];
   const galleryImage = item.galleryImages?.[0];
   const gallerySource = getContentMediaSource(galleryImage?.media);
@@ -341,10 +396,15 @@ const ArticleContentCard = ({ item, canEdit, onEditClick, onMediaClick }) => {
     : imageSource === GENERIC_ARTICLE_THUMBNAIL ? "" : item.media?.alt ?? item.title;
 
   return (
-    <div className="hl-content-card hl-article-card w-full rounded-[8px] border border-[#E5E5E5] bg-white p-[18px] text-left transition-shadow hover:shadow-sm">
-      <button type="button" aria-label={`Read article: ${item.title}`} onClick={() => onMediaClick(item)} className="hl-article-card-cover">
+    <div className={`${ARTICLE_CARD_CLASSES} relative isolate transition-shadow hover:shadow-sm`}>
+      <button type="button" aria-label={`Open article: ${item.title}`} aria-haspopup="dialog"
+        disabled={isPreparing} aria-busy={isPreparing}
+        onClick={() => onMediaClick(item)}
+        className="absolute inset-0 z-[1] cursor-pointer rounded-[8px] bg-transparent focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#32418C] focus-visible:outline-offset-[-3px]" />
+      <div className="hl-article-card-cover">
         <ArticleCardImage key={imageSource} source={imageSource} alt={imageAlt} />
-      </button>
+        {isPreparing && <LoadingSkeleton className="absolute inset-0 h-full w-full !rounded-none" label="Preparing article preview..." />}
+      </div>
       <div className="hl-article-card-content">
         <div className="hl-article-card-header">
           <div className="hl-content-card-heading">
@@ -354,29 +414,27 @@ const ArticleContentCard = ({ item, canEdit, onEditClick, onMediaClick }) => {
             <PublicationBadge item={item} />
           </div>
           <div className="hl-article-card-actions">
-            <button type="button" className="public-button public-button--small" onClick={() => onMediaClick(item)}>Read Article</button>
-            {canEdit && <button type="button" onClick={() => onEditClick(item)} className="prod-btn-base prod-btn-secondary min-h-[44px]">Edit</button>}
+            {canEdit && <button type="button" disabled={isPreparing} onClick={() => onEditClick(item)} className="prod-btn-base prod-btn-secondary relative z-[2] min-h-[44px]">Edit</button>}
           </div>
         </div>
-        <p className="mt-[6px] text-left text-[14px] leading-[20px] text-gray-500">
+        {subtitle && <p className="mt-[6px] text-left text-[14px] leading-[20px] text-gray-500">
           {subtitle}
-        </p>
-        <div className="hl-article-card-support">
-          {tags.length > 0 && (
-            <div className="flex flex-wrap items-center justify-start gap-[8px]">
-              {tags.map((tag, index) => (
-                <span
-                  key={`${tag}-${index}`}
-                  className="inline-flex min-h-[28px] items-center rounded-[6px] bg-[#16A34A] px-[10px] text-[12px] font-semibold text-white"
-                >
-                  {tag}
-                </span>
-              ))}
-            </div>
-          )}
-          <span className="shrink-0 text-left text-[13px] font-semibold text-gray-700">
-            Views: {formatNumber(getContentViewCount(item))}
-          </span>
+        </p>}
+        {tags.length > 0 && (
+          <div className="mt-[14px] flex flex-wrap items-center justify-start gap-[8px]">
+            {tags.map((tag, index) => (
+              <span
+                key={`${tag}-${index}`}
+                className="inline-flex min-h-[28px] items-center rounded-[6px] bg-[#16A34A] px-[10px] text-[12px] font-semibold text-white"
+              >
+                {tag}
+              </span>
+            ))}
+          </div>
+        )}
+        <div className="hl-article-card-support text-[13px] font-semibold text-gray-700">
+          <span>Published: {formatPhDate(item.publishedDate)}</span>
+          <span className="ml-auto shrink-0">Views: {formatNumber(getContentViewCount(item))}</span>
         </div>
       </div>
     </div>

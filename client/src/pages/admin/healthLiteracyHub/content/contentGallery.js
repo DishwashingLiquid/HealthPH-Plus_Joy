@@ -18,7 +18,6 @@ export const galleryValidationError = (images = []) => {
   let bytes = 0;
   for (const image of images) {
     if ((image.caption || "").length > 1000) return "Captions support up to 1000 characters";
-    if (!image.decorative && (image.alt || "").length > 500) return "Keep the image description under 500 characters";
     if (!image.file) continue;
     if (!IMAGE_TYPES.includes(image.file.type)) return "Choose JPG, PNG, GIF, or WEBP images";
     if (!image.file.size) return "This image is empty. Choose another image.";

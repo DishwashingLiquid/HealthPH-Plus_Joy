@@ -34,26 +34,30 @@ const HealthLiteracyHub = () => {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 gap-[10px] md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-[10px] lg:grid-cols-3">
         {ILLUSTRATIONS.map((illustration) => (
-          <div
+          <section
             key={illustration.id}
-            className="flex min-h-[182px] flex-col items-center justify-center rounded-[10px] bg-[#F8FAFC] px-[20px] py-[20px] text-center"
+            className="flex min-h-[96px] min-w-0 items-center gap-[12px] rounded-[12px] border border-[#E5E5E5] bg-white p-[14px]"
           >
-            <Icon
-              iconName={illustration.icon}
-              height="44px"
-              width="44px"
-              fill="none"
-              stroke={illustration.iconColor}
-            />
-            <h3 className="mt-[12px] text-[18px] font-semibold leading-[24px] text-gray-900">
-              {illustration.title}
-            </h3>
-            <p className="mt-[8px] max-w-[390px] text-[16px] leading-[24px] text-[#5B7194]">
-              {illustration.description}
-            </p>
-          </div>
+            <div className="flex h-[32px] w-[32px] shrink-0 items-center justify-center" aria-hidden="true">
+              <Icon
+                iconName={illustration.icon}
+                height="28px"
+                width="28px"
+                fill="none"
+                stroke={illustration.iconColor}
+              />
+            </div>
+            <div className="min-w-0">
+              <h2 className="text-[14px] font-semibold leading-[20px] text-gray-800">
+                {illustration.title}
+              </h2>
+              <p className="mt-[4px] text-[12px] leading-[18px] text-gray-500">
+                {illustration.description}
+              </p>
+            </div>
+          </section>
         ))}
       </div>
 

@@ -1160,7 +1160,6 @@ const UserManagement = () => {
 
         {organizationDeleteModalActive && selectedOrganization && (
           <Modal
-            closeOnBackdrop={false}
             onLoading={isDeleteOrganizationLoading}
             onLoadingLabel="Deleting"
             onConfirm={handleDeleteOrganization}

@@ -1,7 +1,6 @@
 /* eslint-disable react/prop-types */
 import { useEffect, useRef, useState } from "react";
 import FeatureDialog from "./FeatureDialog";
-import CommentSection from "./CommentSection";
 import ArticleMedia from "../about-us/ArticleMedia";
 import PublicContentActions from "./PublicContentActions";
 import usePublicContentView from "./usePublicContentView";
@@ -136,7 +135,7 @@ export function PhotoViewerBody({ article, images, initialIndex = 0, children, p
       {images.length > 1 && <><button className="hl-photo-icon-button hl-photo-previous" type="button" aria-label="Previous image" title="Previous image" disabled={index === 0} onClick={() => go(index - 1)}><PhotoControlIcon name="previous" /></button>
         <button className="hl-photo-icon-button hl-photo-next" type="button" aria-label="Next image" title="Next image" disabled={index === images.length - 1} onClick={() => go(index + 1)}><PhotoControlIcon name="next" /></button></>}
     </div>
-    <aside className="hl-photo-information" tabIndex={0} aria-label="Photo details and comments"><ContentDetails article={article} />
+    <aside className="hl-photo-information" tabIndex={0} aria-label="Photo details"><ContentDetails article={article} />
       {image.caption && <p className="hl-description">{image.caption}</p>}{children}</aside>
   </div>;
 }
@@ -148,17 +147,14 @@ export default function MediaViewer({ article, onClose, images, initialIndex = 0
   const gallery = getArticleGalleryImages(article);
   const photo = images || (gallery.length ? gallery : null) || (article.resourceType === "infographic" && attachmentKind(src, article.media?.contentType) === "image"
     ? [{ src, alt: article.articleTitle, filename: article.media?.filename }] : null);
-  const discussion = dashboardActions ? <>{dashboardActions}
-    {article.publishToWebsite && article.isPublished !== false && !article.isArchived
-      ? <CommentSection article={article} readOnly /> : <p className="hl-media-message">Public comments are available when this content is published to the website.</p>}
-  </> : <><PublicContentActions article={article} hideDownload={Boolean(photo)} /><CommentSection article={article} /></>;
+  const actions = dashboardActions || <PublicContentActions article={article} hideDownload={Boolean(photo)} />;
   return <FeatureDialog title={article.articleTitle} onClose={onClose} photo={Boolean(photo)} publicButtons={!dashboardActions}>
     {photo ? <PhotoViewerBody article={article} images={photo} initialIndex={initialIndex} publicEngagement={publicEngagement}>
-      {dashboardActions && article.media && <Attachment article={article} />}{discussion}</PhotoViewerBody>
+      {dashboardActions && article.media && <Attachment article={article} />}{actions}</PhotoViewerBody>
       : <div className="hl-video-viewer">
         {article.resourceType === "video" ? <VideoPlayer src={src} poster={getResourcePosterSource(article)} mime={article.media?.contentType} title={article.articleTitle} captions={article.captions} />
           : <Attachment article={article} />}
-        <ContentDetails article={article} />{discussion}
+        <ContentDetails article={article} />{actions}
       </div>}
   </FeatureDialog>;
 }

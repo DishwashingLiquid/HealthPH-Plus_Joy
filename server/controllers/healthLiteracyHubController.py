@@ -31,7 +31,6 @@ from controllers.health_literacy_hub.content_bridge import (
     delete_content,
 )
 from controllers.health_literacy_hub.serialization import (
-    build_fact_check_metadata,
     get_content_label,
     matches_mobile_content_filters,
     normalize_mobile_content_type_filter,
@@ -272,16 +271,9 @@ def create_health_literacy_content(
     author: Annotated[Optional[str], Form()] = "",
     publishedDate: Annotated[Optional[str], Form()] = None,
     externalUrl: Annotated[Optional[str], Form()] = "",
-    imageUrl: Annotated[Optional[str], Form()] = "",
     mediaUrl: Annotated[Optional[str], Form()] = "",
     publishToMobile: Annotated[bool, Form()] = False,
     publishToWebsite: Annotated[bool, Form()] = False,
-    isFactCheck: Annotated[bool, Form()] = False,
-    claim: Annotated[Optional[str], Form()] = "",
-    claimStatus: Annotated[Optional[str], Form()] = "Needs Expert Review",
-    verifiedBy: Annotated[Optional[str], Form()] = "Project Researcher",
-    verdict: Annotated[Optional[str], Form()] = "",
-    explanation: Annotated[Optional[str], Form()] = "",
     file: Annotated[Optional[UploadFile], File()] = None,
     thumbnail: Annotated[Optional[UploadFile], File()] = None,
     galleryImages: Annotated[Optional[str], Form()] = None,
@@ -306,18 +298,12 @@ def create_health_literacy_content(
         )
 
     public_api_base_url()  # Fail configuration before uploading/writing.
+    if content_type == "articles" and (externalUrl or mediaUrl):
+        raise HTTPException(400, "Articles support text and images; external and media links are not supported")
     if thumbnail is not None and content_type != "videos":
         raise HTTPException(400, "A separate thumbnail is supported for videos only")
     created_at = get_ph_datetime()
     created_by = get_user_snapshot(current_user)
-    fact_check_metadata = build_fact_check_metadata(
-        isFactCheck,
-        claim,
-        claimStatus,
-        verifiedBy,
-        verdict,
-        explanation,
-    )
     normalized_topics = parse_string_list(topics)
     normalized_diseases = parse_string_list(diseases)
     normalized_language = str(language or "").strip()
@@ -339,7 +325,6 @@ def create_health_literacy_content(
         "author": _parse_optional_string(author),
         "publishedDate": normalized_published_date,
         "externalUrl": external_url(externalUrl),
-        "imageUrl": external_url(imageUrl),
         "mediaUrl": external_url(mediaUrl),
         "publishToMobile": publishToMobile,
         "publishToWebsite": publishToWebsite,
@@ -357,7 +342,6 @@ def create_health_literacy_content(
         "pinnedAt": "",
         "pinnedBy": {},
         "createdBy": created_by,
-        **fact_check_metadata,
     }
 
     media = None
@@ -413,16 +397,9 @@ def update_health_literacy_content(
     author: Annotated[Optional[str], Form()] = "",
     publishedDate: Annotated[Optional[str], Form()] = None,
     externalUrl: Annotated[Optional[str], Form()] = "",
-    imageUrl: Annotated[Optional[str], Form()] = "",
     mediaUrl: Annotated[Optional[str], Form()] = "",
     publishToMobile: Annotated[bool, Form()] = False,
     publishToWebsite: Annotated[bool, Form()] = False,
-    isFactCheck: Annotated[bool, Form()] = False,
-    claim: Annotated[Optional[str], Form()] = "",
-    claimStatus: Annotated[Optional[str], Form()] = "Needs Expert Review",
-    verifiedBy: Annotated[Optional[str], Form()] = "Project Researcher",
-    verdict: Annotated[Optional[str], Form()] = "",
-    explanation: Annotated[Optional[str], Form()] = "",
     removeMedia: Annotated[bool, Form()] = False,
     removeThumbnail: Annotated[bool, Form()] = False,
     file: Annotated[Optional[UploadFile], File()] = None,
@@ -449,6 +426,8 @@ def update_health_literacy_content(
         )
 
     public_api_base_url()
+    if content_type == "articles" and (externalUrl or mediaUrl):
+        raise HTTPException(400, "Articles support text and images; external and media links are not supported")
     if thumbnail is not None and content_type != "videos":
         raise HTTPException(400, "A separate thumbnail is supported for videos only")
     current_content = find_content(content_type, content_id)
@@ -461,14 +440,6 @@ def update_health_literacy_content(
         updated_thumbnail = None
 
     updated_at = get_ph_datetime()
-    fact_check_metadata = build_fact_check_metadata(
-        isFactCheck,
-        claim,
-        claimStatus,
-        verifiedBy,
-        verdict,
-        explanation,
-    )
     normalized_topics = parse_string_list(topics)
     normalized_diseases = parse_string_list(diseases)
     normalized_language = str(language or "").strip()
@@ -494,7 +465,6 @@ def update_health_literacy_content(
         "author": _parse_optional_string(author),
         "publishedDate": normalized_published_date,
         "externalUrl": external_url(externalUrl),
-        "imageUrl": external_url(imageUrl),
         "mediaUrl": external_url(mediaUrl),
         "publishToMobile": publishToMobile,
         "publishToWebsite": publishToWebsite,
@@ -502,7 +472,6 @@ def update_health_literacy_content(
         "updatedAt": updated_at.isoformat(),
         "lastReviewedAt": updated_at.isoformat(),
         "updatedBy": get_user_snapshot(current_user),
-        **fact_check_metadata,
     }
 
     new_media = None

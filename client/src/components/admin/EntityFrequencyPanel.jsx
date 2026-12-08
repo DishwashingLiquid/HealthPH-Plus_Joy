@@ -112,12 +112,6 @@ const FrequencyListModal = ({ title, description, onClose, ...listProps }) => {
                 event.preventDefault();
                 onClose();
             }}
-            onClick={(event) => {
-                if (event.target !== event.currentTarget) return;
-                const bounds = event.currentTarget.getBoundingClientRect();
-                if (event.clientX < bounds.left || event.clientX > bounds.right
-                    || event.clientY < bounds.top || event.clientY > bounds.bottom) onClose();
-            }}
         >
             <div className="flex max-h-[min(85dvh,800px)] flex-col">
                 <div className="shrink-0 border-b border-[#E5E5E5] px-[28px] py-[20px]">

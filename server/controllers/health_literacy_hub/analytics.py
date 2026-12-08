@@ -92,7 +92,7 @@ def get_event_content_type_values(content_type: str) -> list[str]:
     if content_type == "all":
         return []
 
-    normalized = normalize_storage_content_type(content_type, allow_fact_check=True)
+    normalized = normalize_storage_content_type(content_type)
     if not normalized:
         raise HTTPException(status_code=400, detail="Invalid content type filter")
     return [normalized]
@@ -469,7 +469,7 @@ def build_analytics_event_document(data, request: Request) -> dict:
 
     content_type = data.contentType or "all"
     if content_type != "all":
-        content_type = normalize_storage_content_type(content_type, allow_fact_check=True)
+        content_type = normalize_storage_content_type(content_type)
         if content_type is None:
             raise HTTPException(status_code=400, detail="Invalid content type")
 

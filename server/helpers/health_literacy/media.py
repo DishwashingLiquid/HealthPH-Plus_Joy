@@ -17,7 +17,6 @@ from helpers.fileStorageHelpers import BLOCK_SIZE, GridFSFileStore
 BUCKET_NAME = "health_literacy_media"
 IMAGE_TYPES = {"image/jpeg", "image/png", "image/gif", "image/webp"}
 VIDEO_TYPES = {"video/mp4", "video/quicktime", "video/webm"}
-MEDIA_TYPES = IMAGE_TYPES | VIDEO_TYPES | {"application/pdf"}
 IMAGE_LIMIT = 25 * 1024 * 1024
 VIDEO_LIMIT = 250 * 1024 * 1024
 PREVIEW_SECONDS = 900
@@ -121,7 +120,6 @@ def validate_signature(header, mime):
         "video/mp4": header[4:8] == b"ftyp",
         "video/quicktime": header[4:8] in (b"ftyp", b"moov", b"mdat", b"wide"),
         "video/webm": header.startswith(b"\x1a\x45\xdf\xa3"),
-        "application/pdf": header.startswith(b"%PDF-"),
     }
     if not valid.get(mime):
         raise HTTPException(400, "File signature does not match its supported media type")
@@ -130,10 +128,8 @@ def validate_signature(header, mime):
 def allowed_media_types(content_type):
     if content_type in {"video", "videos"}:
         return VIDEO_TYPES
-    if content_type in {"infographic", "infographics"}:
+    if content_type in {"article", "articles", "infographic", "infographics"}:
         return IMAGE_TYPES
-    if content_type in {"article", "articles"}:
-        return MEDIA_TYPES
     raise HTTPException(404, "Health Literacy Hub content type not found")
 
 

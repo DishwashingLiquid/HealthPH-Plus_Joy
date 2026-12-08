@@ -11,7 +11,7 @@ CONTENT_TYPE_CONFIG = {
     "article": {
         "bucket": "articles",
         "label": "Articles",
-        "media_prefixes": ("image/", "video/", "application/pdf"),
+        "media_prefixes": ("image/",),
     },
     "video": {
         "bucket": "videos",
@@ -43,8 +43,6 @@ CONTENT_TYPE_ALIASES = {
     **BUCKET_TO_STORAGE_CONTENT_TYPE,
     **{storage_type: storage_type for storage_type in CONTENT_TYPE_CONFIG},
 }
-CONTENT_TYPE_ALIASES["fact_check"] = "fact_check"
-CONTENT_TYPE_ALIASES["fact-check"] = "fact_check"
 
 ANALYTICS_TIME_RANGE_DAYS = {
     "last-7-days": 7,
@@ -83,17 +81,6 @@ HEALTH_LITERACY_LANGUAGES = (
     "Ilocano",
     "Hiligaynon",
 )
-FACT_CHECK_CLAIM_STATUSES = {
-    "False",
-    "Misleading",
-    "Verified",
-    "Needs Expert Review",
-}
-FACT_CHECK_VERIFIERS = {
-    "DOH",
-    "Medical Expert",
-    "Project Researcher",
-}
 
 SECRET_KEY = os.getenv("SECRET_KEY")
 ALGORITHM = os.getenv("ALGORITHM")
@@ -101,8 +88,6 @@ ALGORITHM = os.getenv("ALGORITHM")
 
 def normalize_storage_content_type(
     value: str | None,
-    *,
-    allow_fact_check: bool = False,
 ) -> str | None:
     normalized_value = str(value or "").strip().lower()
 
@@ -111,8 +96,6 @@ def normalize_storage_content_type(
 
     if normalized_value in CONTENT_TYPE_ALIASES:
         storage_type = CONTENT_TYPE_ALIASES[normalized_value]
-        if storage_type == "fact_check" and not allow_fact_check:
-            return None
         return storage_type
 
     for storage_type, label in CONTENT_TYPE_LABELS.items():
@@ -123,7 +106,7 @@ def normalize_storage_content_type(
 
 
 def get_content_bucket(content_type: str) -> str:
-    storage_type = normalize_storage_content_type(content_type, allow_fact_check=True)
+    storage_type = normalize_storage_content_type(content_type)
     return STORAGE_TO_BUCKET_CONTENT_TYPE.get(storage_type, storage_type or "")
 
 

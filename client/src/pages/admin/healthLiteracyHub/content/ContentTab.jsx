@@ -15,12 +15,11 @@ import {
 } from "../../../../features/api/healthLiteracyHubSlice";
 import { ContentGrid } from "./ContentCards";
 import { ContentFormBody } from "./ContentFormBody";
-import { createGalleryImageId, galleryValidationError } from "./contentGallery";
+import { galleryValidationError } from "./contentGallery";
 import MediaViewer from "../../../../components/health-literacy/MediaViewers";
 import { ArticleMediaProvider } from "../../../../components/about-us/ArticleMedia";
 import { normalizeDashboardContent } from "../../../../utils/healthLiteracyWebsiteContent";
 import { stopCardPreviews } from "../../../../utils/healthLiteracyMedia";
-import CommentModeration from "./CommentModeration";
 import "../../../../assets/css/health-literacy.css";
 import { getVideoFileDuration } from "./contentTabFileMedia";
 import { downloadUrl } from "../../../../utils/fileExportHelpers";
@@ -33,6 +32,7 @@ import {
   createEditFormData,
   createMediaPreviewContent,
   getShareUrl,
+  needsPreviewRefresh,
 } from "./contentTabModalHelpers";
 import {
   INITIAL_FORM_DATA,
@@ -43,6 +43,7 @@ import {
   getContentMediaSource,
   getHealthLiteracyVisitorId,
   isAllowedMediaType,
+  normalizeApiContent,
   getMediaSizeError,
 } from "../healthLiteracyHelpers";
 
@@ -58,6 +59,7 @@ const ContentTab = ({ contentTypeLabel }) => {
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [selectedMediaContent, setSelectedMediaContent] = useState(null);
   const [editingContent, setEditingContent] = useState(null);
+  const [preparingContentId, setPreparingContentId] = useState(null);
   const [formData, setFormData] = useState(INITIAL_FORM_DATA);
 
   const contentType = TAB_CONTENT_TYPES[contentTypeLabel];
@@ -70,7 +72,6 @@ const ContentTab = ({ contentTypeLabel }) => {
     refetch,
   } = useFetchHealthLiteracyContentQuery(contentType, {
     skip: !contentType,
-    pollingInterval: 5 * 60 * 1000,
     refetchOnMountOrArgChange: true,
   });
 
@@ -91,19 +92,14 @@ const ContentTab = ({ contentTypeLabel }) => {
 
   const uploadRule = UPLOAD_RULES[contentTypeLabel] ?? UPLOAD_RULES.Articles;
 
-  useEffect(() => {
-    const refreshPreviews = () => refetch();
-    window.addEventListener("focus", refreshPreviews);
-    return () => window.removeEventListener("focus", refreshPreviews);
-  }, [refetch]);
-
   useEffect(() => () => {
     if (formData.mediaPreview?.startsWith("blob:")) {
       URL.revokeObjectURL(formData.mediaPreview);
     }
   }, [formData.mediaPreview]);
 
-  // Refresh expiring draft previews without replacing unsaved form fields.
+  // Keep media references current after an explicit fetch or content edit,
+  // without replacing unsaved form fields.
   useEffect(() => {
     setFormData((previous) => {
       const fresh = fetchedContent.find((item) => item.id === editingContent?.id);
@@ -166,16 +162,39 @@ const ContentTab = ({ contentTypeLabel }) => {
     setIsCreateModalOpen(true);
   };
 
-  const handleEditClick = (item) => {
-    if (item.contentOrigin !== "api") return;
-
-    setEditingContent(item);
-    setFormData(createEditFormData({ item, contentTypeLabel }));
-    setIsEditModalOpen(true);
+  const getPreviewItem = async (item) => {
+    if (!needsPreviewRefresh(item)) return item;
+    setPreparingContentId(item.id);
+    try {
+      const items = await refetch().unwrap();
+      const fresh = normalizeApiContent(items).find((entry) => entry.id === item.id);
+      if (!fresh) throw new Error("This content is no longer available.");
+      return { ...fresh, contentType: contentTypeLabel };
+    } finally {
+      setPreparingContentId(null);
+    }
   };
 
-  const handleMediaPreviewClick = (item) => {
+  const handleEditClick = async (item) => {
+    if (item.contentOrigin !== "api") return;
+    try {
+      const fresh = await getPreviewItem(item);
+      setEditingContent(fresh);
+      setFormData(createEditFormData({ item: fresh, contentTypeLabel }));
+      setIsEditModalOpen(true);
+    } catch (error) {
+      showToast({ iconName: "Error", color: "destructive", message: getRequestErrorMessage(error, "Unable to open this content for editing. Please try again.") });
+    }
+  };
+
+  const handleMediaPreviewClick = async (item) => {
     stopCardPreviews();
+    try {
+      item = await getPreviewItem(item);
+    } catch (error) {
+      showToast({ iconName: "Error", color: "destructive", message: getRequestErrorMessage(error, "Unable to open this preview. Please try again.") });
+      return;
+    }
     createHealthLiteracyAnalyticsEvent({
       eventType: "content_opened",
       contentId: item.id ? String(item.id) : undefined,
@@ -226,7 +245,13 @@ const ContentTab = ({ contentTypeLabel }) => {
     }
   };
 
-  const handleDownloadClick = (item) => {
+  const handleDownloadClick = async (item) => {
+    try {
+      item = await getPreviewItem(item);
+    } catch (error) {
+      showToast({ iconName: "Error", color: "destructive", message: getRequestErrorMessage(error, "Unable to prepare this download. Please try again.") });
+      return;
+    }
     const mediaSource = getContentMediaSource(item.media) || item.imageUrl;
 
     if (!mediaSource) {
@@ -362,14 +387,6 @@ const ContentTab = ({ contentTypeLabel }) => {
 
   const setMediaFile = async (file) => {
     if (!file) return;
-    if (contentTypeLabel === "Articles" && file.type.startsWith("image/")) {
-      const galleryImages = [...(formData.galleryImages || []), { id: createGalleryImageId(), file, caption: "", alt: "" }];
-      const error = galleryValidationError(galleryImages);
-      if (error) showToast({ iconName: "Error", color: "destructive", message: error });
-      else setFormData((previous) => ({ ...previous, galleryImages }));
-      return;
-    }
-
     if (!isAllowedMediaType(file, contentTypeLabel)) {
       showToast({
         iconName: "Error",
@@ -458,7 +475,6 @@ const ContentTab = ({ contentTypeLabel }) => {
 
   return (
     <div className="hl-hub">
-      <CommentModeration />
       <div className="rounded-[12px] border border-[#E5E5E5] bg-white p-[20px]">
         <div className="flex flex-col gap-[14px] xl:flex-row xl:items-start xl:justify-between">
           <div>
@@ -489,28 +505,24 @@ const ContentTab = ({ contentTypeLabel }) => {
           </div>
         </div>
 
-        <div className="mt-[20px]">
-          <div className="flex min-h-[44px] items-center gap-3 text-[14px]">
-            <span role="status" aria-live="polite" aria-atomic="true" className="text-gray-500">
-              {hasLoadedContent && isFetchingContent ? "Refreshing…" : ""}
-            </span>
-            {fetchError && !isFetchingContent && (
-              <div role="alert" className="flex flex-wrap items-center gap-2 text-red-700">
-                <span>{hasLoadedContent
-                  ? "Unable to refresh shared content. Showing the last successful result."
-                  : "Unable to load shared content. Please try again."}</span>
-                <button type="button" onClick={() => refetch()}
-                  className="rounded px-2 py-1 font-semibold underline focus:outline-none focus:ring-2 focus:ring-[#6A8EB5]">
-                  Retry
-                </button>
-              </div>
-            )}
-          </div>
+        <div className="mt-[16px] flex flex-col gap-[12px]">
+          {fetchError && !isFetchingContent && (
+            <div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-[#B42318]">
+              <span>{hasLoadedContent
+                ? "Unable to refresh shared content. Showing the last successful result."
+                : "Unable to load shared content. Please try again."}</span>
+              <button type="button" onClick={() => refetch()}
+                className="rounded px-2 py-1 font-semibold underline focus:outline-none focus:ring-2 focus:ring-[#6A8EB5]">
+                Retry
+              </button>
+            </div>
+          )}
           {(hasLoadedContent || !fetchError || isFetchingContent) && (
             <ContentGrid
               content={filteredContent}
               contentType={contentTypeLabel}
               isLoading={isInitialLoading}
+              loadingContentId={preparingContentId}
               onMediaClick={handleMediaPreviewClick}
               onEditClick={handleEditClick}
               onShareClick={handleShareClick}
@@ -520,17 +532,17 @@ const ContentTab = ({ contentTypeLabel }) => {
         </div>
       </div>
 
-      {isCreateModalOpen && (
+      {(isCreateModalOpen || isEditModalOpen) && (
         <ModalWithBody
-          onConfirm={handleCreateSubmit}
-          onConfirmLabel="Create"
-          onCancel={() => {
+          onConfirm={isEditModalOpen ? handleEditSubmit : handleCreateSubmit}
+          onConfirmLabel={isEditModalOpen ? "Save" : "Create"}
+          onCancel={isEditModalOpen ? closeEditModal : () => {
             setIsCreateModalOpen(false);
             resetForm();
           }}
-          onLoading={isCreatingContent}
-          onLoadingLabel="Creating..."
-          heading={`Create New ${getContentLabel(contentTypeLabel)}`}
+          onLoading={isEditModalOpen ? isUpdatingContent : isCreatingContent}
+          onLoadingLabel={isEditModalOpen ? "Saving..." : "Creating..."}
+          heading={`${isEditModalOpen ? "Edit" : "Create New"} ${getContentLabel(contentTypeLabel)}`}
           color="brand"
           additionalClasses="health-literacy-content-modal admin-brand-modal !top-[68px] !h-[calc(100vh-68px)] !pt-[20px]"
         >
@@ -538,7 +550,7 @@ const ContentTab = ({ contentTypeLabel }) => {
             contentTypeLabel={contentTypeLabel}
             formData={formData}
             uploadRule={uploadRule}
-            mode="create"
+            mode={isEditModalOpen ? "edit" : "create"}
             onFormChange={handleFormChange}
             onMediaChange={handleMediaChange}
             onThumbnailChange={handleThumbnailChange}
@@ -546,34 +558,7 @@ const ContentTab = ({ contentTypeLabel }) => {
             onMediaDrop={handleMediaDrop}
             onRemoveMedia={handleRemoveMedia}
             onGalleryChange={(galleryImages) => setFormData((previous) => ({ ...previous, galleryImages }))}
-          />
-        </ModalWithBody>
-      )}
-
-      {isEditModalOpen && (
-        <ModalWithBody
-          onConfirm={handleEditSubmit}
-          onConfirmLabel="Save"
-          onCancel={closeEditModal}
-          onLoading={isUpdatingContent}
-          onLoadingLabel="Saving..."
-          heading={`Edit ${getContentLabel(contentTypeLabel)}`}
-          color="brand"
-          additionalClasses="health-literacy-content-modal admin-brand-modal !top-[68px] !h-[calc(100vh-68px)] !pt-[20px]"
-        >
-          <ContentFormBody
-            contentTypeLabel={contentTypeLabel}
-            formData={formData}
-            uploadRule={uploadRule}
-            mode="edit"
-            onFormChange={handleFormChange}
-            onMediaChange={handleMediaChange}
-            onThumbnailChange={handleThumbnailChange}
-            onRemoveThumbnail={handleRemoveThumbnail}
-            onMediaDrop={handleMediaDrop}
-            onRemoveMedia={handleRemoveMedia}
-            onGalleryChange={(galleryImages) => setFormData((previous) => ({ ...previous, galleryImages }))}
-            onDelete={() => setIsDeleteModalOpen(true)}
+            onDelete={isEditModalOpen ? () => setIsDeleteModalOpen(true) : undefined}
             onDeleteDisabled={isUpdatingContent || isDeletingContent}
           />
         </ModalWithBody>
@@ -612,7 +597,6 @@ const ContentTab = ({ contentTypeLabel }) => {
                 {(selectedMediaContent.item.description || "").split("\n").filter(Boolean).map((paragraph, index) => <p key={index}>{paragraph}</p>)}
               </div>}
               <p className="hl-meta">Website: {selectedMediaContent.publishToWebsite ? "Published" : "Unpublished"} · Mobile: {selectedMediaContent.publishToMobile ? "Published" : "Unpublished"}</p>
-              <p className="hl-meta">Website comments are managed in the moderation panel.</p>
               {selectedMediaContent.canEdit && <button type="button" className="hl-button" onClick={() => {
                 const item = selectedMediaContent.item; setSelectedMediaContent(null); handleEditClick(item);
               }}>Edit</button>}

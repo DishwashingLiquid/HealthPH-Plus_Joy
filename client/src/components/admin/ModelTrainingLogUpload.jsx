@@ -100,7 +100,7 @@ export default function ModelTrainingLogUpload({ canUpload, onPrint, printDisabl
             {error && !selection && <p role="alert" className="rounded-[8px] border border-[#FECACA] bg-[#FEF2F2] px-[12px] py-[10px] text-sm text-[#B42318]">{error}</p>}
             {selection && createPortal(
                 <ModalWithBody heading="Upload Training Log" onConfirm={save} onConfirmLabel="Save training log"
-                    onLoading={isLoading} onLoadingLabel="Saving..." closeOnBackdrop={false}
+                    onLoading={isLoading} onLoadingLabel="Saving..."
                     onCancel={() => { if (!saving.current) { setSelection(null); setError(""); } }}>
                     <div className="max-h-[60dvh] overflow-y-auto p-[20px] text-sm text-gray-700">
                         <p className="break-words font-medium">{selection.file.name}</p>

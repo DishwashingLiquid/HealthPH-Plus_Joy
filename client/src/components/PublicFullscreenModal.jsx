@@ -66,9 +66,7 @@ const PublicFullscreenModal = ({ ariaLabel, children, onClose, panelClassName = 
   }, [onClose]);
 
   return createPortal(
-    <div className="public-fullscreen-modal" onClick={(event) => {
-      if (event.target === event.currentTarget) onClose();
-    }}>
+    <div className="public-fullscreen-modal">
       <section
         ref={dialogRef}
         className={`public-fullscreen-modal__panel ${panelClassName}`}

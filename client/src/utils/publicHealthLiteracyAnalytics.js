@@ -6,7 +6,7 @@ const CONTENT_TYPES = { articles: "article", article: "article", videos: "video"
 const EVENTS = new Set(["content_opened", "content_shared", "content_downloaded"]);
 
 export const publicContentIdentity = (article) => {
-  // Imported records use their current Mongo content ID, not their legacy comment ID.
+  // Engagement events use the current Mongo content ID.
   const contentId = String(article?.id ?? "").trim();
   const contentType = CONTENT_TYPES[article?.contentType];
   return article?.contentOrigin === "api" && contentId && contentType

@@ -7,8 +7,6 @@ const ModalWithBody = ({
   confirmButtonStyle,
   cancelButtonStyle,
   onCancel,
-  onBackdrop,
-  closeOnBackdrop = true,
   onLoading,
   onLoadingLabel,
   heading,
@@ -20,10 +18,7 @@ const ModalWithBody = ({
 }) => {
   return (
     <div className={`modal ${additionalClasses}`}>
-      <div
-        className="modal-backdrop"
-        onClick={onLoading || !closeOnBackdrop ? undefined : onBackdrop ?? onCancel}
-      ></div>
+      <div className="modal-backdrop" aria-hidden="true"></div>
       <div className="modal-container">
         <div className="modal-body !p-0">
           {headerActions ? (

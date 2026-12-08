@@ -6,8 +6,6 @@ export {
   ANALYTICS_REGIONS,
   ANALYTICS_TIME_RANGES,
   DEFAULT_ANALYTICS_OVERVIEW,
-  FACT_CHECK_CLAIM_STATUS_OPTIONS,
-  FACT_CHECK_VERIFIED_BY_OPTIONS,
   HEALTH_LITERACY_LANGUAGE_LIMIT,
   HEALTH_LITERACY_LANGUAGE_OPTIONS,
   HEALTH_LITERACY_VISITOR_ID_KEY,
@@ -166,10 +164,6 @@ export const getContentFormValidationError = (formData, contentTypeLabel) => {
     !isAllowedMediaType(formData.media, contentTypeLabel)
   ) {
     return `${contentTypeLabel} does not accept this file type`;
-  }
-
-  if (formData.isFactCheck && !formData.claim.trim()) {
-    return "Please enter the fact-check claim";
   }
 
   if (getMediaSizeError(formData.media)) return getMediaSizeError(formData.media);

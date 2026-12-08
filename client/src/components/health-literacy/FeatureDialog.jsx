@@ -33,7 +33,7 @@ export default function FeatureDialog({ title, onClose, children, photo = false,
         return;
       }
       close.current();
-    }} onClick={(event) => { if (event.target === event.currentTarget) close.current(); }}>
+    }}>
     <div className="hl-dialog-content">
       <button autoFocus className={`hl-close hl-button${photo ? " hl-photo-icon-button" : ""}`} type="button" onClick={onClose}
         aria-label={photo ? "Close photo viewer" : undefined} title={photo ? "Close photo viewer" : undefined}>

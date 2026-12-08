@@ -101,7 +101,7 @@ export default function ModelEvaluationUpload({
             {error && !selection && <p role="alert" className="mt-[12px] rounded-[8px] border border-[#FECACA] bg-[#FEF2F2] px-[12px] py-[10px] text-sm text-[#B42318]">{error}</p>}
             {selection && createPortal(
                 <ModalWithBody heading="Upload Evaluation Records" onConfirm={save} onConfirmLabel="Save evaluations"
-                    onLoading={isLoading} onLoadingLabel="Saving..." closeOnBackdrop={false}
+                    onLoading={isLoading} onLoadingLabel="Saving..."
                     onCancel={() => { if (!isLoading) { setSelection(null); setError(""); } }}>
                     <div className="max-h-[60dvh] overflow-y-auto p-[20px] text-sm text-gray-700">
                         <p className="break-words font-medium">{selection.file.name}</p>

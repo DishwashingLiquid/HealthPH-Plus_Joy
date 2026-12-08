@@ -4,6 +4,21 @@ import {
   normalizeContentTags,
 } from "../healthLiteracyHelpers";
 import { formatPhDateTimeInput } from "../../../../utils/dateTimeHelpers";
+import { getTokenExpiry } from "../../../../utils/authSession";
+
+export const needsPreviewRefresh = (item, now = Date.now()) => {
+  const media = [item.media, item.thumbnail, ...(item.galleryImages || []).map((image) => image.media)];
+  return media.some((file) => {
+    if (!file?.previewUrl) return false;
+    try {
+      const token = new URL(file.previewUrl, "https://local.invalid").searchParams.get("preview");
+      const expiry = getTokenExpiry(token);
+      return token && (expiry === null || expiry <= now + 30000);
+    } catch {
+      return true;
+    }
+  });
+};
 
 export const createEditFormData = ({ item, contentTypeLabel }) => {
   const mainImage = contentTypeLabel === "Articles" && item.media?.fileId && item.media?.contentType?.startsWith("image/")
@@ -12,7 +27,6 @@ export const createEditFormData = ({ item, contentTypeLabel }) => {
     title: item.title ?? "",
     description: item.description ?? "",
     shortPreview: item.shortPreview ?? "",
-    migrationReviewNotes: item.staticArticleMigration?.reviewNotes ?? [],
     tags: normalizeContentTags(item.tags).join(", "),
     topics: normalizeContentTags(item.topics).join(", "),
     diseases: normalizeContentTags(item.diseases).join(", "),
@@ -20,15 +34,11 @@ export const createEditFormData = ({ item, contentTypeLabel }) => {
     source: item.source ?? "",
     author: item.author ?? "",
     publishedDate: formatPhDateTimeInput(item.publishedDate),
-    externalUrl: item.externalUrl ?? "",
-    imageUrl: item.imageUrl === item.thumbnail?.url || item.imageUrl === item.media?.url
-      ? "" : item.imageUrl ?? "",
-    mediaUrl: item.mediaUrl === item.media?.url ? "" : item.mediaUrl ?? "",
+    ...(contentTypeLabel !== "Articles" ? { externalUrl: item.externalUrl ?? "", mediaUrl: item.mediaUrl === item.media?.url ? "" : item.mediaUrl ?? "" } : {}),
     media: null,
     mediaPreview: mainImage ? null : getContentMediaSource(item.media) || null,
     existingMedia: mainImage ? null : item.media ?? null,
-    galleryImages: [...(item.galleryImages || []), ...(mainImage ? [mainImage] : [])]
-      .map((image) => ({ ...image, decorative: !image.alt?.trim() })),
+    galleryImages: [...(item.galleryImages || []), ...(mainImage ? [mainImage] : [])],
     thumbnail: null,
     existingThumbnail: item.thumbnail ?? null,
     removeThumbnail: false,
@@ -36,10 +46,6 @@ export const createEditFormData = ({ item, contentTypeLabel }) => {
     removeMedia: Boolean(mainImage),
     publishToMobile: Boolean(item.publishToMobile),
     publishToWebsite: Boolean(item.publishToWebsite),
-    isFactCheck: Boolean(item.isFactCheck),
-    claim: item.claim ?? "",
-    claimStatus: item.claimStatus ?? "Needs Expert Review",
-    verifiedBy: item.verifiedBy ?? "Project Researcher",
   };
 };
 
@@ -84,15 +90,12 @@ export const buildContentFormPayload = ({
   payload.append("source", formData.source);
   payload.append("author", formData.author);
   payload.append("publishedDate", formData.publishedDate || "");
-  payload.append("externalUrl", formData.externalUrl);
-  payload.append("imageUrl", formData.imageUrl);
-  payload.append("mediaUrl", formData.mediaUrl);
+  if (contentTypeLabel !== "Articles") {
+    payload.append("externalUrl", formData.externalUrl);
+    payload.append("mediaUrl", formData.mediaUrl);
+  }
   payload.append("publishToMobile", String(formData.publishToMobile));
   payload.append("publishToWebsite", String(formData.publishToWebsite));
-  payload.append("isFactCheck", String(formData.isFactCheck));
-  payload.append("claim", formData.claim);
-  payload.append("claimStatus", formData.claimStatus);
-  payload.append("verifiedBy", formData.verifiedBy);
 
   if (contentTypeLabel === "Videos") {
     payload.append("duration", formData.duration || "");
@@ -101,7 +104,7 @@ export const buildContentFormPayload = ({
   if (contentTypeLabel === "Articles") {
     payload.append("galleryImages", JSON.stringify((formData.galleryImages || []).map((image) => ({
       id: image.id, fileId: image.file ? undefined : image.media?.fileId,
-      caption: image.caption || "", alt: image.decorative ? "" : image.alt || "",
+      caption: image.caption || "", alt: image.alt || "",
     }))));
     for (const image of formData.galleryImages || []) {
       if (image.file) payload.append(`galleryFile_${image.id}`, image.file);
@@ -113,7 +116,7 @@ export const buildContentFormPayload = ({
     payload.append("removeThumbnail", String(formData.removeThumbnail));
   }
 
-  if (formData.media) {
+  if (contentTypeLabel !== "Articles" && formData.media) {
     payload.append("file", formData.media);
   }
   if (formData.thumbnail) {

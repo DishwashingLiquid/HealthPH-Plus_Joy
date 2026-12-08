@@ -235,7 +235,6 @@ function MobileSurveyResultsModal({ surveyId, onClose }) {
     <ModalWithBody
       onConfirm={onClose}
       onConfirmLabel="Close"
-      onBackdrop={onClose}
       heading="Survey Results"
       color="brand"
       additionalClasses="health-literacy-content-modal !top-[68px] !h-[calc(100vh-68px)] !pt-[20px]"
@@ -1187,7 +1186,6 @@ export default function MobileSurveys({
           onLoading={isEndingSurvey}
           onLoadingLabel="Ending..."
           onCancel={closeEndSurveyModal}
-          onBackdrop={closeEndSurveyModal}
           additionalClasses="admin-brand-modal"
         >
           <div className="space-y-4 px-5 py-5">

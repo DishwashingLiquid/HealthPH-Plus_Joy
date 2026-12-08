@@ -9,7 +9,6 @@ import { formatContentDate, getArticleGalleryImages, getResourceImageSource, nor
 import ArticleItem from "../components/about-us/ArticleItem";
 import ArticleMedia, { ArticleMediaProvider } from "../components/about-us/ArticleMedia";
 import MediaViewer, { Attachment } from "../components/health-literacy/MediaViewers";
-import CommentSection from "../components/health-literacy/CommentSection";
 import PublicContentActions from "../components/health-literacy/PublicContentActions";
 import usePublicContentView from "../components/health-literacy/usePublicContentView";
 
@@ -51,7 +50,6 @@ const ArticlePageContent = () => {
         </figure>)}</div>}
       </article>
       <PublicContentActions key={`actions-${article.articleSlug}`} article={article} />
-      <CommentSection key={article.articleSlug} article={article} />
       <section className="hl-latest" aria-labelledby="latest-articles-heading">
         <h2 id="latest-articles-heading">Latest Articles</h2>
         <div className="articles">{latest.map((item) => <ArticleItem article={item} key={item.articleSlug} />)}</div>

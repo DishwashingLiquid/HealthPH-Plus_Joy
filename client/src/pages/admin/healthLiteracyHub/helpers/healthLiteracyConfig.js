@@ -8,10 +8,10 @@ export const TAB_CONTENT_TYPES = {
 
 export const UPLOAD_RULES = {
   Articles: {
-    label: "Article Asset Upload",
-    accept: "image/jpeg,image/png,image/gif,image/webp,video/mp4,video/quicktime,video/webm,application/pdf",
-    helperText: "JPG, PNG, GIF, WEBP, PDF: up to 25 MiB. MP4, MOV, WEBM: up to 250 MiB.",
-    allowedTypes: ["image/jpeg", "image/png", "image/gif", "image/webp", "video/mp4", "video/quicktime", "video/webm", "application/pdf"],
+    label: "Article Images",
+    accept: "image/jpeg,image/png,image/gif,image/webp",
+    helperText: "JPG, PNG, GIF, WEBP: up to 25 MiB per image.",
+    allowedTypes: ["image/jpeg", "image/png", "image/gif", "image/webp"],
   },
   Infographics: {
     label: "Image Upload",
@@ -39,7 +39,6 @@ export const INITIAL_FORM_DATA = {
   author: "",
   publishedDate: "",
   externalUrl: "",
-  imageUrl: "",
   mediaUrl: "",
   media: null,
   galleryImages: [],
@@ -52,24 +51,7 @@ export const INITIAL_FORM_DATA = {
   removeMedia: false,
   publishToMobile: false,
   publishToWebsite: false,
-  isFactCheck: false,
-  claim: "",
-  claimStatus: "Needs Expert Review",
-  verifiedBy: "Project Researcher",
 };
-
-export const FACT_CHECK_CLAIM_STATUS_OPTIONS = [
-  { value: "False", label: "False" },
-  { value: "Misleading", label: "Misleading" },
-  { value: "Verified", label: "Verified" },
-  { value: "Needs Expert Review", label: "Needs Expert Review" },
-];
-
-export const FACT_CHECK_VERIFIED_BY_OPTIONS = [
-  { value: "DOH", label: "DOH" },
-  { value: "Medical Expert", label: "Medical Expert" },
-  { value: "Project Researcher", label: "Project Researcher" },
-];
 
 export const HEALTH_LITERACY_LANGUAGE_LIMIT = 5;
 
@@ -120,10 +102,10 @@ export const ILLUSTRATIONS = [
   },
   {
     id: 3,
-    title: "Community Q&A",
-    icon: "MessageSquare",
+    title: "Mobile & Website Access",
+    icon: "Megaphone",
     iconColor: "#3B82F6",
-    description: "Expert responses to common health questions",
+    description: "Health resources shared through mobile and public channels",
   },
 ];
 

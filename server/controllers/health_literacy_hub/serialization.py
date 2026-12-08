@@ -7,8 +7,6 @@ from .gallery import serialize_gallery
 
 from .constants import (
     ANALYTICS_CONTENT_LABELS,
-    FACT_CHECK_CLAIM_STATUSES,
-    FACT_CHECK_VERIFIERS,
     get_content_type_label,
     get_content_bucket,
     normalize_storage_content_type,
@@ -39,13 +37,6 @@ LANGUAGE_CODE_TO_NAME = {
     "hil": "Hiligaynon",
 }
 
-FACT_CHECK_STATUS_TO_VERDICT = {
-    "False": "False",
-    "Misleading": "Needs Context",
-    "Verified": "True",
-    "Needs Expert Review": "Needs Context",
-}
-
 
 def serialize_content_document(document: dict, admin_id=None) -> dict:
     serialized_document = dict(document)
@@ -59,7 +50,6 @@ def serialize_content_document(document: dict, admin_id=None) -> dict:
             serialized_document[key] = None
     content_type = normalize_storage_content_type(
         serialized_document.get("contentType"),
-        allow_fact_check=True,
     )
     content_id = str(serialized_document.get("id", ""))
     attachment = serialized_document["media"] or {}
@@ -146,11 +136,7 @@ def get_mobile_content_tags(document: dict) -> list[str]:
 def get_mobile_content_type(document: dict) -> str:
     stored_content_type = normalize_storage_content_type(
         document.get("contentType"),
-        allow_fact_check=True,
     )
-
-    if bool(document.get("isFactCheck")) or stored_content_type == "fact_check":
-        return "fact_check"
 
     return stored_content_type or str(document.get("contentType") or "").strip()
 
@@ -161,7 +147,6 @@ def normalize_mobile_content_type_filter(value: Optional[str]) -> Optional[str]:
 
     storage_content_type = normalize_storage_content_type(
         value,
-        allow_fact_check=True,
     )
     if storage_content_type:
         return storage_content_type
@@ -206,15 +191,10 @@ def matches_mobile_content_filters(
     return True
 
 
-def normalize_mobile_verdict(document: dict) -> str:
-    return document["verdict"]
-
-
 def serialize_mobile_contract_content(document: dict) -> dict:
     serialized_document = serialize_content_document(document)
     content_type = normalize_storage_content_type(
         document.get("contentType"),
-        allow_fact_check=True,
     ) or str(document.get("contentType") or "").strip()
     content_id = str(document.get("id") or "")
     media = serialized_document.get("media") or {}
@@ -242,11 +222,6 @@ def serialize_mobile_contract_content(document: dict) -> dict:
         "mediaUrl": media_url,
         "media": serialized_document.get("media"),
         "galleryImages": serialized_document["galleryImages"],
-        "claim": str(document.get("claim") or "").strip() or None,
-        "verdict": normalize_mobile_verdict(document)
-        if mobile_content_type == "fact_check"
-        else None,
-        "explanation": str(document.get("explanation") or "").strip() or None,
         "tags": get_mobile_content_tags(document),
         "topics": get_mobile_topics(document),
         "diseases": get_mobile_diseases(document),
@@ -301,47 +276,3 @@ def get_content_label(content_type: str) -> str:
         normalize_storage_content_type(content_type) or content_type,
         get_content_type_label(content_type),
     )
-
-
-def normalize_fact_check_status(value: Optional[str]) -> str:
-    if value in FACT_CHECK_CLAIM_STATUSES:
-        return value
-
-    return "Needs Expert Review"
-
-
-def normalize_fact_check_verifier(value: Optional[str]) -> str:
-    if value in FACT_CHECK_VERIFIERS:
-        return value
-
-    return "Project Researcher"
-
-
-def build_fact_check_metadata(
-    is_fact_check: bool,
-    claim: Optional[str],
-    claim_status: Optional[str],
-    verified_by: Optional[str],
-    verdict: Optional[str] = None,
-    explanation: Optional[str] = None,
-) -> dict:
-    normalized_claim = str(claim or "").strip()
-
-    if is_fact_check and not normalized_claim:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Fact-check content requires a claim",
-        )
-
-    return {
-        "isFactCheck": bool(is_fact_check),
-        "claim": normalized_claim if is_fact_check else None,
-        "claimStatus": normalize_fact_check_status(claim_status),
-        "verifiedBy": normalize_fact_check_verifier(verified_by),
-        "verdict": str(verdict or "").strip()
-        or FACT_CHECK_STATUS_TO_VERDICT.get(
-            normalize_fact_check_status(claim_status),
-            "Needs Context",
-        ),
-        "explanation": str(explanation or "").strip() or None,
-    }

@@ -2,7 +2,7 @@ from .constants import ALLOWED_FEEDBACK_PLATFORMS, normalize_storage_content_typ
 
 
 def public_content_match(content_type, content_id):
-    return {"content_type": normalize_storage_content_type(content_type, allow_fact_check=True),
+    return {"content_type": normalize_storage_content_type(content_type),
             "content_id": content_id, "client_platform": {"$in": list(ALLOWED_FEEDBACK_PLATFORMS)}}
 
 

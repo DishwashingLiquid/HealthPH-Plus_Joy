@@ -2484,12 +2484,7 @@ const AnalyticsEntryDetailsModal = ({
 
     return (
         <div className="fixed inset-x-0 bottom-0 top-[49px] z-50 flex items-center justify-center px-[20px] py-[32px]">
-            <button 
-                type="button"
-                className="absolute inset-0 bg-[#34405499] backdrop-blur-sm"
-                onClick={onClose}
-                aria-label="Close Analytics entry details"
-            />
+            <div aria-hidden="true" className="absolute inset-0 bg-[#34405499] backdrop-blur-sm" />
 
             <div className="relative flex max-h-[calc(100vh-113px)] w-full max-w-[900px] flex-col overflow-hidden rounded-[12px] border border-[#E5E5E5] bg-white shadow-xl">
                 <div className="border-b border-[#E5E5E5] px-[20px] py-[16px]">
@@ -2663,13 +2658,7 @@ const BulkDatasetActionModal = ({
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center px-[20px] py-[24px]">
-            <button
-                type="button"
-                className="absolute inset-0 bg-[#34405499] backdrop-blur-sm"
-                onClick={onCancel}
-                aria-label="Close bulk action confirmation"
-                disabled={isLoading}
-            />
+            <div aria-hidden="true" className="absolute inset-0 bg-[#34405499] backdrop-blur-sm" />
             <div className="relative w-full max-w-[460px] overflow-hidden rounded-[12px] border border-[#E5E5E5] bg-white shadow-xl">
                 <div className="border-b border-[#E5E5E5] px-[20px] py-[16px]">
                     <h3 className="text-[18px] font-semibold text-gray-800">
@@ -2767,12 +2756,7 @@ const DatasetPreviewModal = ({
 
     return (
         <div className="fixed inset-x-0 bottom-0 top-[49px] z-50 flex items-center justify-center px-[20px] py-[32px]">
-            <button
-                type="button"
-                className="absolute inset-0 bg-[#34405499] backdrop-blur-sm"
-                onClick={onClose}
-                aria-label="Close dataset preview"
-            />
+            <div aria-hidden="true" className="absolute inset-0 bg-[#34405499] backdrop-blur-sm" />
 
             <div className="relative flex max-h-[calc(100vh-113px)] w-full max-w-[1100px] flex-col overflow-hidden rounded-[12px] border border-[#E5E5E5] bg-white shadow-xl">
                 <div className="border-b border-[#E5E5E5] px-[20px] py-[16px]">
@@ -2903,13 +2887,7 @@ const DeleteDatasetModal = ({
 }) => {
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center px-[20px] py-[24px]">
-            <button
-                type="button"
-                className="absolute inset-0 bg-[#32205499] backdrop-blur-sm"
-                onClick={onCancel}
-                aria-label="Close delete dataset confirmation"
-                disabled={isLoading}
-            />
+            <div aria-hidden="true" className="absolute inset-0 bg-[#32205499] backdrop-blur-sm" />
 
             <div className="relative w-full max-w-[480px] overflow-hidden rounded-[12px] border border-[#E5E5E5] bg-white shadow-xl">
                 <div className="border-b border-[#E5E5E5] px-[20px] py-[16px]">
@@ -2966,13 +2944,7 @@ const UploadDatasetModal = ({ data, error, isLoading, onCancel, onConfirm }) => 
 
     return (
         <div className="fixed inset-x-0 bottom-0 top-[49px] z-50 flex items-center justify-center px-[20px] py-[32px]">
-            <button
-                type="button"
-                className="absolute inset-0 bg-[#34405499] backdrop-blur-sm"
-                onClick={onCancel}
-                aria-label="Close upload dataset preview"
-                disabled={isLoading}
-            />
+            <div aria-hidden="true" className="absolute inset-0 bg-[#34405499] backdrop-blur-sm" />
 
             <div className="relative flex max-h-[calc(100vh-113px)] w-full max-w-[1100px] flex-col overflow-hidden rounded-[12px] border border-[#E5E5E5] bg-white shadow-xl">
                 <div className="border-b border-[#E5E5E5] px-[20px] py-[16px]">

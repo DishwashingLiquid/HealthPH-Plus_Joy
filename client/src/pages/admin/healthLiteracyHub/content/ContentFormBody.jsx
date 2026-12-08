@@ -1,18 +1,11 @@
 /* eslint-disable react/prop-types */
 import Icon from "../../../../components/Icon";
 import ArticleGalleryEditor from "./ArticleGalleryEditor";
-import ArticleAttachmentEditor from "./ArticleAttachmentEditor";
 import {
-  FACT_CHECK_CLAIM_STATUS_OPTIONS,
-  FACT_CHECK_VERIFIED_BY_OPTIONS,
   HEALTH_LITERACY_LANGUAGE_OPTIONS,
 } from "../healthLiteracyHelpers";
 
 const CONTENT_FORM_GUIDANCE = {
-  Articles: {
-    uploadNote:
-      "Attach a video or PDF to your article.",
-  },
   Videos: {
     uploadNote:
       "Optional. Upload a video file when it should play directly from HealthPH instead of relying only on an external link.",
@@ -52,34 +45,10 @@ export const ContentFormBody = ({
   const { hasMediaPreview, previewType, previewName } =
     getContentFormMediaPreviewState(formData);
   const contentGuidance =
-    CONTENT_FORM_GUIDANCE[contentTypeLabel] ?? CONTENT_FORM_GUIDANCE.Articles;
+    CONTENT_FORM_GUIDANCE[contentTypeLabel];
 
   return (
     <div className="flex max-h-[60vh] flex-col gap-[16px] overflow-y-auto p-[20px]">
-      <div className="rounded-[10px] border border-[#D5E3F0] bg-[#F8FBFF] p-[14px]">
-        <p className="text-[13px] font-semibold text-gray-800">Before you save</p>
-        <p className={`${helperTextClassName} mt-[4px]`}>
-          Required fields: <span className="font-medium text-gray-700">Title</span>,{" "}
-          <span className="font-medium text-gray-700">Description</span>, and{" "}
-          <span className="font-medium text-gray-700">Language</span>. If fact-check
-          is enabled, <span className="font-medium text-gray-700">Claim</span> is
-          also required.
-        </p>
-        <p className={helperTextClassName}>
-          Tags, topics, and diseases are optional comma-separated lists. Choose the
-          language from the Language field instead of adding language names to Tags.
-        </p>
-        <p className={helperTextClassName}>
-          Publish to mobile and Publish to website control public visibility. Leave
-          both unchecked to save a draft.
-        </p>
-      </div>
-      {formData.migrationReviewNotes?.length > 0 && (
-        <div role="note" className="rounded-[10px] border border-[#D5E3F0] bg-[#F8FBFF] p-[14px]">
-          <p className="text-[13px] font-semibold text-gray-800">Import review notes</p>
-          {formData.migrationReviewNotes.map((note, index) => <p key={index} className={helperTextClassName}>{note}</p>)}
-        </div>
-      )}
       <div>
         <label className="mb-[8px] block text-[14px] font-medium text-gray-800">
           Title *
@@ -94,13 +63,13 @@ export const ContentFormBody = ({
         />
       </div>
       {contentTypeLabel === "Articles" && <div>
-        <label htmlFor={`health-literacy-short-preview-${mode}`} className="mb-[8px] block text-[14px] font-medium text-gray-800">
-          Short preview (optional)
+        <label htmlFor={`health-literacy-subtitle-${mode}`} className="mb-[8px] block text-[14px] font-medium text-gray-800">
+          Subtitle (optional)
         </label>
-        <textarea id={`health-literacy-short-preview-${mode}`} name="shortPreview" value={formData.shortPreview || ""}
-          onChange={onFormChange} rows="3" placeholder="Enter a short introduction for the article card"
+        <textarea id={`health-literacy-subtitle-${mode}`} name="shortPreview" value={formData.shortPreview || ""}
+          onChange={onFormChange} rows="3" placeholder="Enter an article subtitle"
           className="w-full rounded-[8px] border border-[#E5E5E5] px-[12px] py-[10px] text-[14px] focus:border-[#6A8EB5] focus:outline-none" />
-        <p className={helperTextClassName}>Shown on article cards. Leave blank to use the full description as the preview.</p>
+        <p className={helperTextClassName}>Shown below the article title. Leave blank to show a shortened description.</p>
       </div>}
       <div>
         <label className="mb-[8px] block text-[14px] font-medium text-gray-800">
@@ -124,7 +93,7 @@ export const ContentFormBody = ({
             name="language"
             value={formData.language}
             onChange={onFormChange}
-            className="w-full rounded-[8px] border border-[#E5E5E5] px-[12px] py-[10px] text-[14px] focus:border-[#6A8EB5] focus:outline-none"
+            className="h-[44px] w-full rounded-[8px] border border-[#E5E5E5] bg-white px-[12px] py-[10px] text-[14px] focus:border-[#6A8EB5] focus:outline-none"
           >
             {HEALTH_LITERACY_LANGUAGE_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
@@ -132,9 +101,6 @@ export const ContentFormBody = ({
               </option>
             ))}
           </select>
-          <p className={helperTextClassName}>
-            Select the content language here. Do not repeat language names in Tags.
-          </p>
         </div>
         <div>
           <label className="mb-[8px] block text-[14px] font-medium text-gray-800">
@@ -234,7 +200,7 @@ export const ContentFormBody = ({
           </p>
         </div>
       </div>
-      <div className="grid grid-cols-1 gap-[12px]">
+      {contentTypeLabel !== "Articles" && <div className="grid grid-cols-1 gap-[12px]">
         <div>
           <label className="mb-[8px] block text-[14px] font-medium text-gray-800">
             External URL
@@ -245,19 +211,6 @@ export const ContentFormBody = ({
             value={formData.externalUrl}
             onChange={onFormChange}
             placeholder="https://example.com"
-            className="w-full rounded-[8px] border border-[#E5E5E5] px-[12px] py-[10px] text-[14px] focus:border-[#6A8EB5] focus:outline-none"
-          />
-        </div>
-        <div>
-          <label className="mb-[8px] block text-[14px] font-medium text-gray-800">
-            Image URL
-          </label>
-          <input
-            type="url"
-            name="imageUrl"
-            value={formData.imageUrl}
-            onChange={onFormChange}
-            placeholder="https://example.com/image.jpg"
             className="w-full rounded-[8px] border border-[#E5E5E5] px-[12px] py-[10px] text-[14px] focus:border-[#6A8EB5] focus:outline-none"
           />
         </div>
@@ -274,11 +227,10 @@ export const ContentFormBody = ({
             className="w-full rounded-[8px] border border-[#E5E5E5] px-[12px] py-[10px] text-[14px] focus:border-[#6A8EB5] focus:outline-none"
           />
         </div>
-      </div>
-      {contentTypeLabel === "Articles" ? <>
+      </div>}
+      {contentTypeLabel === "Articles" ?
         <ArticleGalleryEditor images={formData.galleryImages} onChange={onGalleryChange} mode={mode} />
-        <ArticleAttachmentEditor formData={formData} mode={mode} onMediaChange={onMediaChange} onRemoveMedia={onRemoveMedia} />
-      </> : <div>
+      : <div>
         <label className="mb-[8px] block text-[14px] font-medium text-gray-800">
           {uploadRule.label}
         </label>
@@ -347,7 +299,7 @@ export const ContentFormBody = ({
           onChange={onMediaChange}
           className="hidden"
         />
-        <p className={helperTextClassName}>{contentGuidance.uploadNote}</p>
+        <p className={helperTextClassName}>{contentGuidance?.uploadNote}</p>
         {hasMediaPreview && (
           <button
             type="button"
@@ -411,71 +363,6 @@ export const ContentFormBody = ({
             Publish to website
           </label>
         </div>
-      </div>
-      <div className="border-t border-[#E5E5E5] pt-[16px]">
-        <label className="flex items-center gap-[10px] text-[14px] font-medium text-gray-800">
-          <input
-            type="checkbox"
-            name="isFactCheck"
-            checked={formData.isFactCheck}
-            onChange={onFormChange}
-            className="h-[16px] w-[16px]"
-          />
-          Mark as fact-check content
-        </label>
-        {formData.isFactCheck && (
-          <div className="mt-[14px] grid grid-cols-1 gap-[12px]">
-            <div>
-              <label className="mb-[8px] block text-[14px] font-medium text-gray-800">
-                Claim *
-              </label>
-              <textarea
-                name="claim"
-                value={formData.claim}
-                onChange={onFormChange}
-                placeholder="Enter the fact-check claim"
-                className="w-full max-h-[160px] rounded-[8px] border border-[#E5E5E5] px-[12px] py-[10px] text-[14px] focus:border-[#6A8EB5] focus:outline-none"
-                rows="3"
-              />
-            </div>
-            <div className="grid grid-cols-1 gap-[12px] sm:grid-cols-2">
-              <div>
-                <label className="mb-[8px] block text-[14px] font-medium text-gray-800">
-                  Claim Status
-                </label>
-                <select
-                  name="claimStatus"
-                  value={formData.claimStatus}
-                  onChange={onFormChange}
-                  className="w-full rounded-[8px] border border-[#E5E5E5] px-[12px] py-[10px] text-[14px] focus:border-[#6A8EB5] focus:outline-none"
-                >
-                  {FACT_CHECK_CLAIM_STATUS_OPTIONS.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="mb-[8px] block text-[14px] font-medium text-gray-800">
-                  Verified by
-                </label>
-                <select
-                  name="verifiedBy"
-                  value={formData.verifiedBy}
-                  onChange={onFormChange}
-                  className="w-full rounded-[8px] border border-[#E5E5E5] px-[12px] py-[10px] text-[14px] focus:border-[#6A8EB5] focus:outline-none"
-                >
-                  {FACT_CHECK_VERIFIED_BY_OPTIONS.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-          </div>
-        )}
       </div>
       {mode === "edit" && (
         <div className="border-t border-[#E5E5E5] pt-[16px]">

@@ -1,4 +1,4 @@
-/* Feature tokens are local to Articles, Hub viewers and comment panels. */
+/* Feature tokens are local to Articles and Hub viewers. */
 .hl-feature, .hl-articles, .hl-reading, .hl-hub {
   --hl-navy: #003874;
   --hl-gold: #DBB324;
@@ -31,14 +31,14 @@
 /* Admin article list only; action colors, sizing and focus use global prod-btn variants. */
 .hl-hub .hl-article-list { container: hl-admin-articles / inline-size; }
 .hl-hub .hl-article-card { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 18px; }
-.hl-hub .hl-article-card-cover { display: flex; align-items: center; justify-content: center; width: 100%; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 8px; background: var(--hl-bg); }
-/* Gallery/main media have no photo/poster classification; preserve unclassified artwork. */
-.hl-hub .hl-article-card-cover img { display: block; width: 100%; height: 100%; object-fit: contain; object-position: center; }
+.hl-hub .hl-article-card-cover { position: relative; display: block; width: 100%; aspect-ratio: 4 / 3; overflow: hidden; border: 1px solid var(--hl-border); border-radius: 10px; background: var(--hl-bg); }
+/* Fill the list thumbnail frame without distorting the source image. */
+.hl-hub .hl-article-card-cover img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; }
 .hl-hub .hl-article-card-content { min-width: 0; }
 .hl-hub .hl-article-card-header { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; }
 .hl-hub .hl-article-card-header .hl-content-card-heading { flex: 1 1 220px; }
 .hl-hub .hl-article-card-header h3 { min-width: 0; margin: 0; overflow-wrap: anywhere; }
-.hl-hub .hl-article-card-actions { display: flex; flex: 0 0 auto; flex-wrap: wrap; align-items: center; gap: 8px; }
+.hl-hub .hl-article-card-actions { display: flex; flex: 0 0 auto; flex-direction: column; align-items: flex-end; gap: 8px; }
 .hl-hub .hl-article-card-support { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; border-top: 1px solid var(--hl-border); padding-top: 12px; overflow-wrap: anywhere; }
 @container hl-admin-articles (min-width: 640px) {
   .hl-hub .hl-article-card { grid-template-columns: 200px minmax(0, 1fr); }
@@ -66,16 +66,6 @@
 .hl-photo-canvas img { width: 100%; height: 100%; object-fit: contain; display: block; user-select: none; -webkit-user-drag: none; }
 .hl-photo-information { min-width: 0; overflow-wrap: anywhere; background: white; }
 .hl-photo-information > .hl-description { padding: 0 24px; }
-.hl-comments { padding: 24px; background: white; text-align: left; border-top: 3px solid var(--hl-gold); overflow-wrap: anywhere; }
-.hl-comments > p, .hl-login p { font-size: 14px; line-height: 1.6; margin: 0 0 16px; }
-.hl-comments label { display: block; font-weight: 600; font-size: 14px; margin-bottom: 8px; }
-.hl-comments :is(input,textarea) { display: block; width: 100%; min-height: 44px; padding: 12px; color: var(--hl-text); border: 1px solid #8693A0; border-radius: 8px; font: inherit; font-size: 16px; margin-bottom: 16px; background: white; }
-.hl-comments textarea { resize: vertical; max-height: 45dvh; }
-.hl-comment-list { list-style: none; padding: 0; margin: 0 0 24px; }
-.hl-comment-list li { padding: 16px 0; border-bottom: 1px solid var(--hl-border); }
-.hl-comment-list time, .hl-comment-list span { font-size: 13px; color: #5A6876; }
-.hl-comment-list p { font-size: 16px; line-height: 1.6; white-space: pre-wrap; margin: 8px 0; }
-.hl-login { padding: 20px; background: var(--hl-bg); border: 1px solid var(--hl-border); border-radius: 8px; }
 .hl-media-message { padding: 24px; color: var(--hl-text); background: var(--hl-bg); }
 .hl-media-message a { color: var(--hl-navy); text-decoration: underline; }
 .article-media { position: relative; }
@@ -116,22 +106,14 @@
 .hl-gallery-image input[type="text"]:disabled { background: #F2F4F7; color: #667085; }
 .hl-gallery-image :is(input,textarea):focus-visible { outline: 3px solid #003874; outline-offset: 2px; }
 .hl-upload-filename { overflow-wrap: anywhere; color: #5A6876; font-size: 13px; }
-.hl-decorative-option { display: flex; align-items: flex-start; gap: 8px; margin-top: 12px; font-size: 14px; line-height: 1.5; cursor: pointer; }
-.hl-decorative-option input { margin-top: 4px; flex-shrink: 0; }
-.hl-attachment-editor { border: 1px solid #D5DDE5; border-radius: 8px; }
-.hl-attachment-editor summary { padding: 16px; font-size: 14px; font-weight: 600; cursor: pointer; }
-.hl-attachment-editor summary:focus-visible { outline: 3px solid #003874; outline-offset: 2px; }
-.hl-attachment-body { display: flex; flex-direction: column; align-items: stretch; gap: 12px; padding: 0 16px 16px; }
-.hl-upload-preview video { display: block; max-height: 180px; width: 100%; }
 .hl-latest { border-top: 1px solid var(--hl-border); margin-top: 40px; padding-top: 32px; }
 .hl-latest .articles { margin-bottom: 24px; }
-.hl-moderation { border: 1px solid var(--hl-border); border-radius: 12px; padding: 20px; margin-bottom: 20px; background: white; }
 @media (max-width: 767px) {
   .hl-dialog { width: 100%; max-height: 100dvh; height: 100dvh; border-radius: 0; }
   .hl-photo-viewer { grid-template-columns: minmax(0, 1fr); }
   .hl-photo-area { position: static; }
   .hl-photo-stage { height: 55dvh; }
-  .hl-comments, .hl-details { padding: 20px; }
+  .hl-details { padding: 20px; }
   .hl-gallery { grid-template-columns: minmax(0, 1fr); }
   .hl-reading-surface { padding: 20px; width: calc(100% - 24px); }
   .hl-prose { font-size: 17px; }

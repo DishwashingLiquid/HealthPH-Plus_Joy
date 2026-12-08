@@ -4,7 +4,6 @@ const Modal = ({
   onConfirm,
   onConfirmLabel,
   onCancel,
-  closeOnBackdrop = true,
   onLoading,
   onLoadingLabel,
   heading,
@@ -14,10 +13,7 @@ const Modal = ({
 }) => {
   return (
     <div className={`modal ${additionalClasses}`}>
-      <div
-        className="modal-backdrop"
-        onClick={onLoading || !closeOnBackdrop ? undefined : onCancel}
-      ></div>
+      <div className="modal-backdrop" aria-hidden="true"></div>
       <div className="modal-container">
         <div className="modal-body">
           <p className="modal-heading">{heading}</p>

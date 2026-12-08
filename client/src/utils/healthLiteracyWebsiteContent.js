@@ -19,6 +19,9 @@ export const getStaticArticleImageSource = (article) =>
 
 const getTrimmedUrl = (value) => String(value ?? "").trim();
 
+export const getArticleSubtitle = (item) =>
+  String(item?.shortPreview || "").trim() || String(item?.description || "").trim().slice(0, 75);
+
 export const getArticleSortDate = (article) => {
   const date = new Date(article?.sortDate ?? article?.datePublished ?? article?.createdAt);
   return Number.isNaN(date.getTime()) ? new Date(0) : date;
@@ -106,7 +109,7 @@ export const normalizeDashboardContent = (item) => {
     articleTitle: item.title ?? "Untitled content",
     articleSlug: getDashboardContentSlug(item),
     datePublished: item.publishedDate ?? item.createdAt,
-    articlePreview: item.shortPreview?.trim() || item.description || "",
+    articlePreview: resourceType === "article" ? getArticleSubtitle(item) : item.description || "",
     articleImage: "",
     articleImageCaption: item.title ?? "",
     articleBody: item.description ?? "",
