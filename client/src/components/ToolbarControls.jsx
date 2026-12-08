@@ -82,7 +82,7 @@ export const ToolbarSelect = ({
         <select
             value={value}
             onChange={onChange}
-            className={`border border-[#E5E5E5] rounded-[10px] px-[14px] py-[10px] text-sm bg-white ${className}`}
+            className={`app-filter-control border border-[#E5E5E5] rounded-[10px] px-[14px] py-[10px] text-sm bg-white ${className}`}
         >
             {children}
         </select>

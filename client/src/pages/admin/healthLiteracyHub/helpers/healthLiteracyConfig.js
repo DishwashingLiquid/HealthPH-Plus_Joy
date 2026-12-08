@@ -34,8 +34,6 @@ export const INITIAL_FORM_DATA = {
   tags: "",
   topics: "",
   diseases: "",
-  externalUrl: "",
-  mediaUrl: "",
   media: null,
   galleryImages: [],
   mediaPreview: null,
@@ -49,21 +47,21 @@ export const INITIAL_FORM_DATA = {
   publishToWebsite: false,
 };
 
-export const ANALYTICS_TIME_RANGES = [
+export const CONTENTS_ANALYTICS_TIME_RANGES = [
   { value: "last-7-days", label: "Last 7 days", days: 7 },
   { value: "last-30-days", label: "Last 30 days", days: 30 },
   { value: "last-90-days", label: "Last 90 days", days: 90 },
   { value: "all-time", label: "All time", days: null },
 ];
 
-export const ANALYTICS_CONTENT_FILTERS = [
+export const CONTENTS_ANALYTICS_CONTENT_FILTERS = [
   { value: "all", label: "All content" },
   { value: "Articles", label: "Articles" },
   { value: "Videos", label: "Videos" },
   { value: "Infographics", label: "Infographics" },
 ];
 
-export const ANALYTICS_REGIONS = DASHBOARD_REGIONS;
+export const CONTENTS_ANALYTICS_REGIONS = DASHBOARD_REGIONS;
 
 export { HEALTH_LITERACY_VISITOR_ID_KEY } from "../../../../utils/healthLiteracyVisitor";
 
@@ -90,12 +88,3 @@ export const ILLUSTRATIONS = [
     description: "Health resources shared through mobile and public channels",
   },
 ];
-
-export const DEFAULT_ANALYTICS_OVERVIEW = {
-  totalContentInteractions: 0,
-  contentPieces: 0,
-  engagementRate: 0,
-  interactedUsers: 0,
-  totalRegisteredUsers: 0,
-  topPerformingContent: [],
-};

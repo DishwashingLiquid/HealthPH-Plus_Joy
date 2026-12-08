@@ -38,7 +38,7 @@ LANGUAGE_CODE_TO_NAME = {
 }
 
 
-def serialize_content_document(document: dict, *, private=False) -> dict:
+def serialize_content_document(document: dict, *, private=False, platform=None) -> dict:
     serialized_document = dict(document)
     serialized_document["media"] = serialize_media(document.get("media"), private=private)
     serialized_document["thumbnail"] = serialize_media(document.get("thumbnail"), private=private)
@@ -65,20 +65,20 @@ def serialize_content_document(document: dict, *, private=False) -> dict:
     if content_type == "infographic":
         serialized_document["downloadCount"] = get_public_download_count(
             content_type,
-            content_id,
+            content_id, platform="mobile" if private else platform,
         )
     elif content_type in {"article", "video"}:
         serialized_document["viewCount"] = get_public_view_count(
             content_type,
-            content_id,
+            content_id, platform="mobile" if private else platform,
         )
 
     serialized_document.pop("_id", None)
     serialized_document.pop("contentType", None)
     return serialized_document
 
-def serialize_public_content(document: dict) -> dict:
-    serialized_document = serialize_content_document(document)
+def serialize_public_content(document: dict, *, platform=None) -> dict:
+    serialized_document = serialize_content_document(document, platform=platform)
     serialized_document.pop("staticArticleMigration", None)
     serialized_document["contentType"] = get_content_bucket(
         document.get("contentType", "")
@@ -192,7 +192,7 @@ def matches_mobile_content_filters(
 
 
 def serialize_mobile_contract_content(document: dict) -> dict:
-    serialized_document = serialize_content_document(document)
+    serialized_document = serialize_content_document(document, platform="mobile")
     content_type = normalize_storage_content_type(
         document.get("contentType"),
     ) or str(document.get("contentType") or "").strip()
@@ -228,7 +228,7 @@ def serialize_mobile_contract_content(document: dict) -> dict:
         "isPublished": document["isPublished"],
         "publishToMobile": bool(document.get("publishToMobile")),
         "viewCount": serialized_document.get("viewCount", 0),
-        "shareCount": get_public_share_count(content_type, content_id),
+        "shareCount": get_public_share_count(content_type, content_id, platform="mobile"),
         "createdAt": document.get("createdAt"),
         "updatedAt": document["updatedAt"],
     }

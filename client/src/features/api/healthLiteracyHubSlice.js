@@ -30,7 +30,7 @@ export const healthLiteracyHubApi = baseAPI.injectEndpoints({
         { type: "HealthLiteracyContent", id: contentType },
         { type: "HealthLiteracyContent", id: `website-${contentType}` },
         { type: "HealthLiteracyContent", id: "website-all" },
-        "HealthLiteracyAnalyticsOverview",
+        "ContentsAnalyticsOverview",
       ],
     }),
     updateHealthLiteracyContent: builder.mutation({
@@ -43,7 +43,7 @@ export const healthLiteracyHubApi = baseAPI.injectEndpoints({
         { type: "HealthLiteracyContent", id: contentType },
         { type: "HealthLiteracyContent", id: `website-${contentType}` },
         { type: "HealthLiteracyContent", id: "website-all" },
-        "HealthLiteracyAnalyticsOverview",
+        "ContentsAnalyticsOverview",
       ],
     }),
     deleteHealthLiteracyContent: builder.mutation({
@@ -55,15 +55,15 @@ export const healthLiteracyHubApi = baseAPI.injectEndpoints({
         { type: "HealthLiteracyContent", id: contentType },
         { type: "HealthLiteracyContent", id: `website-${contentType}` },
         { type: "HealthLiteracyContent", id: "website-all" },
-        "HealthLiteracyAnalyticsOverview",
+        "ContentsAnalyticsOverview",
       ],
     }),
-    fetchHealthLiteracyAnalyticsOverview: builder.query({
+    fetchContentsAnalyticsOverview: builder.query({
       query: ({ timeRange, contentType, region }) => ({
         url: "/health-literacy-hub/analytics/overview",
         params: { timeRange, contentType, region },
       }),
-      providesTags: ["HealthLiteracyAnalyticsOverview"],
+      providesTags: ["ContentsAnalyticsOverview"],
     }),
     createHealthLiteracyAnalyticsEvent: builder.mutation({
       query: (data) => ({
@@ -71,7 +71,9 @@ export const healthLiteracyHubApi = baseAPI.injectEndpoints({
         method: "POST",
         body: data,
       }),
-      invalidatesTags: ["HealthLiteracyAnalyticsOverview"],
+      invalidatesTags: (result, error, { eventType }) =>
+        ["content_opened", "content_shared", "content_downloaded"].includes(eventType)
+          ? ["ContentsAnalyticsOverview"] : [],
     }),
   }),
 });
@@ -82,6 +84,6 @@ export const {
   useCreateHealthLiteracyContentMutation,
   useUpdateHealthLiteracyContentMutation,
   useDeleteHealthLiteracyContentMutation,
-  useFetchHealthLiteracyAnalyticsOverviewQuery,
+  useFetchContentsAnalyticsOverviewQuery,
   useCreateHealthLiteracyAnalyticsEventMutation,
 } = healthLiteracyHubApi;

@@ -10,12 +10,11 @@ from middleware.requireAuth import require_auth
 from models.healthLiteracyHubAnalytics import HealthLiteracyAnalyticsEvent
 from helpers.dateTimeHelpers import get_ph_datetime
 from config.database import analytics_events_collection, content_collection, user_collection
-from helpers.health_literacy.media import external_url, media_response, public_api_base_url
+from helpers.health_literacy.media import media_response, public_api_base_url
 from controllers.health_literacy_hub.gallery import gallery_uploads, prepare_gallery, store_gallery
-from controllers.health_literacy_hub.analytics import (
+from controllers.health_literacy_hub.contents_analytics import (
     build_analytics_event_document,
-    build_health_literacy_analytics_overview,
-    get_analytics_region,
+    build_contents_analytics_overview,
 )
 from controllers.health_literacy_hub.constants import CONTENT_BUCKETS
 from controllers.health_literacy_hub.content_bridge import (
@@ -105,7 +104,7 @@ route     GET api/health-literacy-hub/mobile
 
 def fetch_mobile_health_literacy_content():
     return [
-        serialize_public_content(item) for item in fetch_published_mobile_content()
+        serialize_public_content(item, platform="mobile") for item in fetch_published_mobile_content()
     ]
 
 
@@ -118,7 +117,7 @@ route     GET api/health-literacy-hub/mobile/{content_type}
 
 def fetch_mobile_health_literacy_content_by_type(content_type: str):
     return [
-        serialize_public_content(item)
+        serialize_public_content(item, platform="mobile")
         for item in fetch_published_mobile_content(content_type)
     ]
 
@@ -176,8 +175,8 @@ route     GET/HEAD api/health-literacy-hub/media/{file_id}
 """
 
 
-def fetch_health_literacy_media(file_id: str, request: Request):
-    return media_response(get_media_store(), file_id, request)
+def fetch_health_literacy_media(file_id: str, request: Request, download: bool = False):
+    return media_response(get_media_store(), file_id, request, download=download)
 
 
 async def require_media_user(request: Request):
@@ -193,24 +192,25 @@ def fetch_private_health_literacy_media(
     file_id: str,
     request: Request,
     current_user: Annotated[dict, Depends(require_media_user)],
+    download: bool = False,
 ):
-    return media_response(get_media_store(), file_id, request, admin=True)
+    return media_response(get_media_store(), file_id, request, admin=True, download=download)
 
 
 """
-@desc     Fetch Health Literacy Hub overview analytics
+@desc     Fetch Contents Analytics overview
 route     GET api/health-literacy-hub/analytics/overview
 @access   Private
 """
 
 
-async def fetch_health_literacy_analytics_overview(
+def fetch_contents_analytics_overview(
     current_user: Annotated[dict, Depends(require_role(["Admin", "SUPERADMIN"]))],
     timeRange: str = "last-30-days",
     contentType: str = "all",
     region: str = "all",
 ):
-    return build_health_literacy_analytics_overview(
+    return build_contents_analytics_overview(
         time_range=timeRange,
         content_type=contentType,
         region=region,
@@ -257,8 +257,6 @@ def create_health_literacy_content(
     topics: Annotated[Optional[str], Form()] = "",
     diseases: Annotated[Optional[str], Form()] = "",
     duration: Annotated[Optional[str], Form()] = None,
-    externalUrl: Annotated[Optional[str], Form()] = "",
-    mediaUrl: Annotated[Optional[str], Form()] = "",
     publishToMobile: Annotated[bool, Form()] = False,
     publishToWebsite: Annotated[bool, Form()] = False,
     file: Annotated[Optional[UploadFile], File()] = None,
@@ -285,8 +283,6 @@ def create_health_literacy_content(
         )
 
     public_api_base_url()  # Fail configuration before uploading/writing.
-    if content_type == "articles" and (externalUrl or mediaUrl):
-        raise HTTPException(400, "Articles support text and images; external and media links are not supported")
     if thumbnail is not None and content_type != "videos":
         raise HTTPException(400, "A separate thumbnail is supported for videos only")
     created_at = get_ph_datetime()
@@ -309,8 +305,6 @@ def create_health_literacy_content(
         "duration": normalize_video_duration(content_type, duration),
         "organization": str(current_user.get("organization") or "").strip(),
         "publishedDate": created_at.isoformat() if is_published else None,
-        "externalUrl": external_url(externalUrl),
-        "mediaUrl": external_url(mediaUrl),
         "publishToMobile": publishToMobile,
         "publishToWebsite": publishToWebsite,
         "isPublished": is_published,
@@ -377,8 +371,6 @@ def update_health_literacy_content(
     topics: Annotated[Optional[str], Form()] = "",
     diseases: Annotated[Optional[str], Form()] = "",
     duration: Annotated[Optional[str], Form()] = None,
-    externalUrl: Annotated[Optional[str], Form()] = "",
-    mediaUrl: Annotated[Optional[str], Form()] = "",
     publishToMobile: Annotated[bool, Form()] = False,
     publishToWebsite: Annotated[bool, Form()] = False,
     removeMedia: Annotated[bool, Form()] = False,
@@ -407,8 +399,6 @@ def update_health_literacy_content(
         )
 
     public_api_base_url()
-    if content_type == "articles" and (externalUrl or mediaUrl):
-        raise HTTPException(400, "Articles support text and images; external and media links are not supported")
     if thumbnail is not None and content_type != "videos":
         raise HTTPException(400, "A separate thumbnail is supported for videos only")
     current_content = find_content(content_type, content_id)
@@ -443,8 +433,6 @@ def update_health_literacy_content(
         "publishedDate": current_content.get("publishedDate") or (
             updated_at.isoformat() if is_published else None
         ),
-        "externalUrl": external_url(externalUrl),
-        "mediaUrl": external_url(mediaUrl),
         "publishToMobile": publishToMobile,
         "publishToWebsite": publishToWebsite,
         "isPublished": is_published,

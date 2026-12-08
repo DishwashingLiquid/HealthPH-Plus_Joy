@@ -186,7 +186,7 @@ def parse_range(value, length):
     return start, end
 
 
-def media_response(store, file_id, request, *, admin=False):
+def media_response(store, file_id, request, *, admin=False, download=False):
     try:
         object_id = ObjectId(file_id)
     except (InvalidId, ValueError, TypeError):
@@ -205,10 +205,11 @@ def media_response(store, file_id, request, *, admin=False):
         raise HTTPException(404, "Media not found")
     length = stored.length
     etag = f'"{file_id}"'
+    disposition = "attachment" if download else "inline"
     headers = {"Accept-Ranges": "bytes", "ETag": etag,
                "Cache-Control": "private, no-store" if admin else "public, max-age=0, must-revalidate",
                "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer",
-               "Content-Disposition": f"inline; filename*=UTF-8''{quote(stored.filename, safe='')}"}
+               "Content-Disposition": f"{disposition}; filename*=UTF-8''{quote(stored.filename, safe='')}"}
     # Authorization precedes conditional handling, so unpublishing revokes cached access.
     if request.headers.get("if-none-match") in (etag, "*"):
         stored.close()

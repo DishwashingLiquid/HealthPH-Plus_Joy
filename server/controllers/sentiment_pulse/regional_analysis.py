@@ -154,7 +154,7 @@ def regional_response_pipeline(
     platform_matches = [
         {"platform": platform, "surveyId": {"$in": sorted(survey_ids)}}
         for platform, survey_ids in published_platforms.items()
-        if survey_ids
+        if platform == "mobile" and survey_ids
     ]
     if not platform_matches:
         return [{"$match": {"_id": {"$exists": False}}}]
@@ -330,7 +330,7 @@ def fetch_regional_statistics(
     result = summarize_regional_response_rows(rows, selected_regions)
     result.update(
         {
-            "sources": PUBLIC_SOURCES,
+            "sources": ["mobile"],
             "filters": {
                 "timeRange": time_range,
                 "startDate": date_range.start.date().isoformat(),

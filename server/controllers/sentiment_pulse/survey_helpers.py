@@ -158,7 +158,10 @@ def serialize_survey(survey: dict, include_private_fields: bool = True) -> dict:
         if serialized["status"] in {"Published", "Ended"}
         else ""
     )
-    serialized["responses"] = int(survey.get("responseCount") or 0)
+    serialized["responses"] = (survey_responses_collection.count_documents({"surveyId": survey["id"], "platform": "mobile"})
+                               if include_private_fields else int(survey.get("responseCount") or 0))
+    if include_private_fields:
+        serialized["responseCount"] = serialized["responses"]
     serialized["sentimentBreakdown"] = survey.get("sentimentBreakdown", dict(EMPTY_SENTIMENT_BREAKDOWN))
     serialized["dominantSentiment"] = survey.get("dominantSentiment") or "Neutral"
     if not include_private_fields:

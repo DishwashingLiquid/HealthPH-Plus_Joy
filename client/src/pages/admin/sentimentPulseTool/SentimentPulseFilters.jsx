@@ -54,7 +54,7 @@ export default function SentimentPulseFilters({
               aria-label="Select reporting regions"
               onKeyDown={(event) => { if (event.key === "Escape") setShowRegionDropdown(false); }}
               onClick={() => setShowRegionDropdown(!showRegionDropdown)}
-              className="flex min-h-[40px] w-full items-center justify-between gap-[12px] rounded-[10px] border border-[#E5E5E5] bg-white px-[14px] py-[10px] text-left text-sm text-gray-800 outline-none transition hover:bg-[#F8F9FA] focus:border-[#32418C] focus:ring-2 focus:ring-[#D9E3F2]"
+              className="app-filter-control flex min-h-[40px] w-full items-center justify-between gap-[12px] rounded-[10px] border border-[#E5E5E5] bg-white px-[14px] py-[10px] text-left text-sm text-gray-800 outline-none transition hover:bg-[#F8F9FA] focus:border-[#32418C] focus:ring-2 focus:ring-[#D9E3F2]"
             >
               <span>
                 {selectedRegions.length === 0

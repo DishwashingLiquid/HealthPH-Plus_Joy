@@ -65,7 +65,7 @@ export const baseAPI = createApi({
     "ModelEvaluations",
     "ModelTrainingLogs",
     "HealthLiteracyContent",
-    "HealthLiteracyAnalyticsOverview",
+    "ContentsAnalyticsOverview",
     "SentimentPulseRegionalAnalysis",
     "SentimentPulseSurveys",
     "RegionalSymptomSummaries",

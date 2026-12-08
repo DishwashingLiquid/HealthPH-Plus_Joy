@@ -7,7 +7,7 @@ from controllers.healthLiteracyHubController import (
     delete_health_literacy_content,
     fetch_health_literacy_media,
     fetch_private_health_literacy_media,
-    fetch_health_literacy_analytics_overview,
+    fetch_contents_analytics_overview,
     fetch_health_literacy_content,
     fetch_mobile_health_literacy_contract,
     fetch_mobile_health_literacy_content,
@@ -24,7 +24,7 @@ mobile_contract_router = APIRouter()
 router.add_api_route(
     "/analytics/overview",
     methods=["GET"],
-    endpoint=fetch_health_literacy_analytics_overview,
+    endpoint=fetch_contents_analytics_overview,
 )
 
 # POST      /health-literacy-hub/analytics/events

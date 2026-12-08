@@ -9,7 +9,7 @@ from helpers.dateTimeHelpers import (
 )
 from controllers.dashboard_regions import mongo_region_expression
 
-from .constants import PUBLIC_SOURCES, REGIONS, survey_responses_collection, surveys_collection
+from .constants import REGIONS, survey_responses_collection, surveys_collection
 from .regional_analysis import get_event_region
 from .survey_helpers import get_survey_status
 
@@ -31,7 +31,7 @@ def response_totals_pipeline(now: datetime):
     return [
         {"$match": {
             "$expr": {"$eq": ["$surveyId", "$$surveyId"]},
-            "platform": {"$in": PUBLIC_SOURCES},
+            "platform": "mobile",
             "createdAt": {"$type": "date", "$lte": now},
         }},
         {"$set": {"dashboardRegion": mongo_region_expression()}},
@@ -47,6 +47,7 @@ def response_totals_pipeline(now: datetime):
 
 def summary_pipeline(now: datetime):
     return [
+        {"$match": {"publishToMobile": True}},
         {"$project": {"id": 1, "publishedAt": publication_date_expression()}},
         {"$match": {"publishedAt": {"$type": "date", "$lte": now}}},
         {"$sort": {"publishedAt": -1, "id": 1}},

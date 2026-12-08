@@ -16,11 +16,11 @@ import {
 import { ContentGrid } from "./ContentCards";
 import { ContentFormBody } from "./ContentFormBody";
 import { galleryValidationError } from "./contentGallery";
-import MediaViewer from "../../../../components/health-literacy/MediaViewers";
+import { VideoPlayer } from "../../../../components/health-literacy/MediaViewers";
 import ArticleContent from "../../../../components/health-literacy/ArticleContent";
 import FeatureDialog from "../../../../components/health-literacy/FeatureDialog";
-import { ArticleMediaProvider } from "../../../../components/about-us/ArticleMedia";
-import { normalizeDashboardContent } from "../../../../utils/healthLiteracyWebsiteContent";
+import ArticleMedia, { ArticleMediaProvider } from "../../../../components/about-us/ArticleMedia";
+import { formatContentDate, getResourceImageSource, getResourcePosterSource, normalizeDashboardContent } from "../../../../utils/healthLiteracyWebsiteContent";
 import { stopCardPreviews } from "../../../../utils/healthLiteracyMedia";
 import "../../../../assets/css/health-literacy.css";
 import { getVideoFileDuration } from "./contentTabFileMedia";
@@ -105,6 +105,7 @@ const ContentTab = ({ contentTypeLabel }) => {
     const timeoutId = window.setTimeout(() => {
       createHealthLiteracyAnalyticsEvent({
         eventType: "search",
+        clientPlatform: "dashboard",
         contentType: contentTypeLabel,
         region: "all",
         topic,
@@ -145,17 +146,20 @@ const ContentTab = ({ contentTypeLabel }) => {
     setIsEditModalOpen(true);
   };
 
-  const handleMediaPreviewClick = (item) => {
-    stopCardPreviews();
+  const recordContentEvent = (eventType, item) => {
     createHealthLiteracyAnalyticsEvent({
-      eventType: "content_opened",
+      eventType,
+      clientPlatform: "dashboard",
       contentId: item.id ? String(item.id) : undefined,
       contentTitle: item.title,
       contentType: contentTypeLabel,
-      region: user?.region || null,
       visitorId: getHealthLiteracyVisitorId(user?.id),
     }).catch(() => {});
+  };
 
+  const handleMediaPreviewClick = (item) => {
+    stopCardPreviews();
+    recordContentEvent("content_opened", item);
     setSelectedMediaContent(createMediaPreviewContent({ item, contentTypeLabel }));
   };
 
@@ -186,6 +190,7 @@ const ContentTab = ({ contentTypeLabel }) => {
           message: "Article link copied to clipboard",
         });
       }
+      recordContentEvent("content_shared", item);
     } catch (error) {
       if (error?.name === "AbortError") return;
 
@@ -209,10 +214,13 @@ const ContentTab = ({ contentTypeLabel }) => {
       return;
     }
 
+    const downloadSource = new URL(mediaSource, window.location.href);
+    downloadSource.searchParams.set("download", "true");
     downloadUrl(
-      mediaSource,
+      downloadSource.href,
       item.media?.filename || `${item.title || "infographic"}`,
     );
+    recordContentEvent("content_downloaded", item);
   };
 
   const validateForm = () => {
@@ -539,20 +547,23 @@ const ContentTab = ({ contentTypeLabel }) => {
 
       {selectedMediaContent && (
         <ArticleMediaProvider>
-          {contentTypeLabel === "Articles" ? (
             <FeatureDialog title={previewArticle.articleTitle} onClose={() => setSelectedMediaContent(null)} withinDashboard>
               <div className="hl-reading-surface">
-                <ArticleContent article={previewArticle} />
+                {contentTypeLabel === "Articles" ? <ArticleContent article={previewArticle} /> : <article className="hl-video-reading">
+                  <header className="hl-reading-header">
+                    <h1>{previewArticle.articleTitle}</h1>
+                    <p className="hl-meta">{[contentTypeLabel === "Videos" && previewArticle.duration && `Duration: ${previewArticle.duration}`, formatContentDate(previewArticle.datePublished), previewArticle.organization && `Author's Organization: ${previewArticle.organization}`].filter(Boolean).join(" · ")}</p>
+                  </header>
+                  {contentTypeLabel === "Videos" ? <VideoPlayer src={getResourceImageSource(previewArticle)} poster={getResourcePosterSource(previewArticle)} mime={previewArticle.media?.contentType} title={previewArticle.articleTitle} />
+                    : <div className="hl-infographic-reading-media"><ArticleMedia src={getResourceImageSource(previewArticle)} alt={previewArticle.articleTitle} /></div>}
+                  <div className="hl-prose">{previewArticle.articleBody.split("\n").filter(Boolean).map((paragraph, index) => <p key={index}>{paragraph}</p>)}</div>
+                </article>}
               </div>
+              <footer className="hl-publication-footer">
+                <span>Website: {previewArticle.publishToWebsite ? "Published" : "Unpublished"}</span>
+                <span>Mobile: {previewArticle.publishToMobile ? "Published" : "Unpublished"}</span>
+              </footer>
             </FeatureDialog>
-          ) : <MediaViewer article={previewArticle} onClose={() => setSelectedMediaContent(null)} dashboardActions={
-            <div className="hl-details">
-              <p className="hl-meta">Website: {selectedMediaContent.publishToWebsite ? "Published" : "Unpublished"} · Mobile: {selectedMediaContent.publishToMobile ? "Published" : "Unpublished"}</p>
-              {selectedMediaContent.canEdit && <button type="button" className="hl-button" onClick={() => {
-                const item = selectedMediaContent.item; setSelectedMediaContent(null); handleEditClick(item);
-              }}>Edit</button>}
-            </div>
-          } />}
         </ArticleMediaProvider>
       )}
     </div>

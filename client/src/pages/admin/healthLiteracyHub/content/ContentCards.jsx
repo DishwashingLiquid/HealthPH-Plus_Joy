@@ -52,6 +52,26 @@ function ArticleListSkeleton() {
   );
 }
 
+function ResourceListSkeleton({ contentType }) {
+  return <div className="hl-resource-list-container"><div className="hl-resource-grid" role="status">
+    <span className="sr-only">Loading {contentType.toLowerCase()}...</span>
+    {Array.from({ length: 5 }, (_, index) => <div key={index} aria-hidden="true" className="hl-content-card hl-resource-card">
+      <div className={`hl-resource-card-media${contentType === "Infographics" ? " hl-resource-card-media--infographic" : ""} animate-pulse bg-[#E4E7EB] motion-reduce:animate-none`} />
+      <div className="hl-resource-card-body animate-pulse motion-reduce:animate-none">
+        <div className="h-[40px] w-[85%] rounded-[6px] bg-[#E4E7EB]" />
+        <div className="mt-[6px] h-[20px] w-[130px] max-w-full rounded-[6px] bg-[#E4E7EB]" />
+        <div className={`hl-resource-card-footer${contentType === "Infographics" ? " hl-resource-card-footer--infographic" : ""}`}>
+          <div className="h-[32px] w-[90px] rounded-[6px] bg-[#E4E7EB]" />
+          <div className="flex justify-between gap-[10px]">
+            {contentType === "Infographics" && <div className="h-[44px] w-[90px] rounded-[6px] bg-[#E4E7EB]" />}
+            <div className="h-[44px] w-[60px] rounded-[6px] bg-[#E4E7EB]" />
+          </div>
+        </div>
+      </div>
+    </div>)}
+  </div></div>;
+}
+
 export const ContentGrid = ({
   content,
   contentType,
@@ -63,6 +83,7 @@ export const ContentGrid = ({
 }) => {
   if (isLoading) {
     if (contentType === "Articles") return <ArticleListSkeleton />;
+    if (contentType === "Videos" || contentType === "Infographics") return <ResourceListSkeleton contentType={contentType} />;
     return (
       <div role="status" className="flex flex-col items-center justify-center rounded-[12px] border border-[#E5E5E5] bg-white p-[40px] text-center">
         <p className="text-[16px] font-medium text-gray-600">
@@ -92,12 +113,12 @@ export const ContentGrid = ({
     );
   }
 
-  return (
+  const grid = (
     <div
       className={
         contentType === "Articles"
           ? ARTICLE_LIST_CLASSES
-          : "grid grid-cols-1 gap-[10px] md:grid-cols-2 lg:grid-cols-3"
+          : "hl-resource-grid"
       }
     >
       {content.map((item) => (
@@ -112,6 +133,7 @@ export const ContentGrid = ({
       ))}
     </div>
   );
+  return contentType === "Articles" ? grid : <div className="hl-resource-list-container">{grid}</div>;
 };
 
 const ContentCard = ({
@@ -143,28 +165,15 @@ const ContentCard = ({
     );
   }
 
-  if (isVideo) {
+  if (isVideo || isInfographic) {
     return (
-      <VideoContentCard
+      <ResourceContentCard
         item={item}
+        isVideo={isVideo}
         mediaType={mediaType}
         mediaSource={mediaSource}
         hasPreviewMedia={hasPreviewMedia}
         canEdit={canEdit}
-        onMediaClick={onMediaClick}
-        onEditClick={onEditClick}
-      />
-    );
-  }
-
-  if (isInfographic) {
-    return (
-      <InfographicContentCard
-        item={item}
-        canEdit={canEdit}
-        mediaType={mediaType}
-        mediaSource={mediaSource}
-        hasPreviewMedia={hasPreviewMedia}
         onMediaClick={onMediaClick}
         onEditClick={onEditClick}
         onDownloadClick={onDownloadClick}
@@ -320,54 +329,43 @@ const PublicationBadge = ({ item }) => {
   </span>;
 };
 
-const InfographicContentCard = ({ item, canEdit, mediaType, mediaSource, hasPreviewMedia, onMediaClick, onEditClick, onDownloadClick }) => {
-  const open = () => onMediaClick(item);
-  return <div className="hl-content-card overflow-hidden rounded-[12px] border border-gray-100 bg-white text-left">
-    <button type="button" onClick={open} aria-label={`View Infographic: ${item.title}`} className="block h-[240px] w-full bg-gray-10 p-2">
-      {attachmentKind(mediaSource, mediaType) === "image" ? <img src={mediaSource} alt={item.title} className="h-full w-full object-contain" />
-        : <span className="text-primary-800">Open infographic details</span>}
-    </button>
-    <div className="p-[16px]">
+const ResourceContentCard = ({ item, isVideo, mediaType, mediaSource, hasPreviewMedia, canEdit, onMediaClick, onEditClick, onDownloadClick }) => (
+  <div className="hl-content-card hl-resource-card">
+    <button type="button" className="hl-resource-card-open" aria-label={`Open ${isVideo ? "video" : "infographic"}: ${item.title}`} aria-haspopup="dialog" onClick={() => onMediaClick(item)} />
+    <div className={`hl-resource-card-media${isVideo ? "" : " hl-resource-card-media--infographic"}`}>
+      {isVideo ? <VideoCardPreview src={mediaSource || item.mediaUrl} mime={mediaType}
+        poster={getContentMediaSource(item.thumbnail) || item.imageUrl} title={item.title} onOpen={() => onMediaClick(item)} />
+        : <ContentCardImage key={mediaSource} source={mediaSource || GENERIC_ARTICLE_THUMBNAIL} alt={item.title} label="Infographic" />}
+    </div>
+    <div className="hl-resource-card-body">
       <div className="hl-content-card-heading">
-        <h3 className="text-[18px] font-semibold text-primary-800">{item.title}</h3>
+        <h3 className="line-clamp-2 min-h-[40px] text-[16px] font-semibold leading-[20px] text-gray-800">{item.title}</h3>
         <PublicationBadge item={item} />
       </div>
-      <p className="hl-meta">Downloads: {formatNumber(getContentDownloadCount(item))}</p>
-      <div className="hl-actions">
-        <button type="button" className="public-button public-button--small" onClick={open}>View Infographic</button>
-        <button type="button" className="prod-btn-base prod-btn-secondary min-h-[44px]" disabled={!hasPreviewMedia} onClick={() => onDownloadClick(item)}>Download</button>
-        {canEdit && <button type="button" className="prod-btn-base prod-btn-secondary min-h-[44px]" onClick={() => onEditClick(item)}>Edit</button>}
+      <div className={`hl-resource-card-footer${isVideo ? "" : " hl-resource-card-footer--infographic"}`}>
+        <p className="text-[12px] leading-[18px] text-gray-500">
+          {isVideo && item.duration && <span className="block">Duration: {item.duration}</span>}
+          <span className="block">{isVideo ? `Views: ${formatNumber(getContentViewCount(item))}` : `Downloads: ${formatNumber(getContentDownloadCount(item))}`}</span>
+        </p>
+        <div className="flex flex-1 items-center justify-between gap-[10px]">
+          {!isVideo && <button type="button" className="prod-btn-base prod-btn-secondary relative z-[2] min-h-[44px]" disabled={!hasPreviewMedia} onClick={() => onDownloadClick(item)}>Download</button>}
+          {canEdit && <button type="button" className="prod-btn-base prod-btn-secondary relative z-[2] ml-auto min-h-[44px] shrink-0" onClick={() => onEditClick(item)}>Edit</button>}
+        </div>
       </div>
     </div>
-  </div>;
-};
+  </div>
+);
 
-const VideoContentCard = ({ item, mediaSource, canEdit, onMediaClick, onEditClick }) => {
-  return <div className="hl-content-card overflow-hidden rounded-[12px] border border-gray-100 bg-white text-left">
-    <div className="h-[240px]"><VideoCardPreview src={mediaSource || item.mediaUrl} mime={item.media?.contentType}
-      poster={getContentMediaSource(item.thumbnail) || item.imageUrl} title={item.title} onOpen={() => onMediaClick(item)} /></div>
-    <div className="p-[16px]">
-      <div className="hl-content-card-heading">
-        <h3 className="text-[18px] font-semibold text-primary-800">{item.title}</h3>
-        <PublicationBadge item={item} />
-      </div>
-      <p className="hl-meta">{item.duration ? `Duration: ${item.duration} · ` : ""}Views: {formatNumber(getContentViewCount(item))}</p>
-      <div className="hl-actions"><button type="button" className="public-button public-button--small" onClick={() => onMediaClick(item)}>Watch Video</button>
-        {canEdit && <button type="button" className="prod-btn-base prod-btn-secondary min-h-[44px]" onClick={() => onEditClick(item)}>Edit</button>}</div>
-    </div>
-  </div>;
-};
-
-const ArticleCardImage = ({ source, alt }) => {
+const ContentCardImage = ({ source, alt, label = "Article" }) => {
   const [useFallback, setUseFallback] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const src = useFallback ? GENERIC_ARTICLE_THUMBNAIL : source;
 
-  if (unavailable) return <span role="status" className="flex h-full items-center justify-center p-[12px] text-sm text-gray-500">Article image unavailable</span>;
+  if (unavailable) return <span role="status" className="flex h-full items-center justify-center p-[12px] text-sm text-gray-500">{label} image unavailable</span>;
 
   return <>
-    {isLoading && <LoadingSkeleton className="absolute inset-0 h-full w-full !rounded-none" label="Loading article image..." />}
+    {isLoading && <LoadingSkeleton className="absolute inset-0 h-full w-full !rounded-none" label={`Loading ${label.toLowerCase()} image...`} />}
     <img src={src} alt={useFallback ? "" : alt} style={{ opacity: isLoading ? 0 : 1 }}
       onLoad={() => setIsLoading(false)} onError={() => {
         if (src === GENERIC_ARTICLE_THUMBNAIL) {
@@ -398,7 +396,7 @@ const ArticleContentCard = ({ item, canEdit, onEditClick, onMediaClick }) => {
         onClick={() => onMediaClick(item)}
         className="absolute inset-0 z-[1] cursor-pointer rounded-[8px] bg-transparent focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#32418C] focus-visible:outline-offset-[-3px]" />
       <div className="hl-article-card-cover">
-        <ArticleCardImage key={imageSource} source={imageSource} alt={imageAlt} />
+        <ContentCardImage key={imageSource} source={imageSource} alt={imageAlt} />
       </div>
       <div className="hl-article-card-content">
         <div className="hl-article-card-header">

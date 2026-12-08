@@ -1,6 +1,6 @@
 import useUrlTab from "../../../hooks/useUrlTab";
 import Icon from "../../../components/Icon";
-import AnalyticsTab from "./AnalyticsTab";
+import ContentsAnalyticsTab from "./ContentsAnalyticsTab";
 import ArticlesTab from "./ArticlesTab";
 import InfographicsTab from "./InfographicsTab";
 import VideosTab from "./VideosTab";
@@ -10,7 +10,7 @@ const TABS = [
   { id: "Articles", label: "Articles", Component: ArticlesTab },
   { id: "Videos", label: "Videos", Component: VideosTab },
   { id: "Infographics", label: "Infographics", Component: InfographicsTab },
-  { id: "HealthLiteracyAnalytics", label: "Analytics", Component: AnalyticsTab },
+  { id: "ContentsAnalytics", label: "Contents Analytics", Component: ContentsAnalyticsTab },
 ];
 
 const HealthLiteracyHub = () => {

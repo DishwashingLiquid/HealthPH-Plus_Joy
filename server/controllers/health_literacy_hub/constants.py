@@ -4,6 +4,7 @@ from controllers.dashboard_regions import REGIONS as ANALYTICS_REGIONS
 from config.database import (
     analytics_events_collection,
     content_collection,
+    mobile_users_collection,
     user_collection,
 )
 

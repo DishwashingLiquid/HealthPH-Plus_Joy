@@ -5,7 +5,7 @@ import ArticleGalleryEditor from "./ArticleGalleryEditor";
 const CONTENT_FORM_GUIDANCE = {
   Videos: {
     uploadNote:
-      "Optional. Upload a video file when it should play directly from HealthPH instead of relying only on an external link.",
+      "Upload a video file for playback in HealthPH+.",
   },
   Infographics: {
     uploadNote:
@@ -14,6 +14,7 @@ const CONTENT_FORM_GUIDANCE = {
 };
 
 const helperTextClassName = "mt-[6px] text-[12px] leading-[18px] text-gray-500";
+const uploadAreaClassName = "flex min-h-[180px] cursor-pointer items-center justify-center rounded-[8px] border-2 border-dashed border-[#E5E5E5] p-[20px] text-center transition-colors hover:bg-[#F9F9F9]";
 
 const getContentFormMediaPreviewState = (formData) => {
   return {
@@ -134,43 +135,16 @@ export const ContentFormBody = ({
           </p>
         </div>
       </div>
-      {contentTypeLabel !== "Articles" && <div className="grid grid-cols-1 gap-[12px]">
-        <div>
-          <label className="mb-[8px] block text-[14px] font-medium text-gray-800">
-            External URL
-          </label>
-          <input
-            type="url"
-            name="externalUrl"
-            value={formData.externalUrl}
-            onChange={onFormChange}
-            placeholder="https://example.com"
-            className="w-full rounded-[8px] border border-[#E5E5E5] px-[12px] py-[10px] text-[14px] focus:border-[#6A8EB5] focus:outline-none"
-          />
-        </div>
-        <div>
-          <label className="mb-[8px] block text-[14px] font-medium text-gray-800">
-            Media URL
-          </label>
-          <input
-            type="url"
-            name="mediaUrl"
-            value={formData.mediaUrl}
-            onChange={onFormChange}
-            placeholder="https://example.com/media.mp4"
-            className="w-full rounded-[8px] border border-[#E5E5E5] px-[12px] py-[10px] text-[14px] focus:border-[#6A8EB5] focus:outline-none"
-          />
-        </div>
-      </div>}
       {contentTypeLabel === "Articles" ?
         <ArticleGalleryEditor images={formData.galleryImages} onChange={onGalleryChange} mode={mode} />
-      : <div>
+      : <div className={contentTypeLabel === "Videos" ? "grid grid-cols-1 gap-[16px] sm:grid-cols-2" : undefined}>
+      <div>
         <label className="mb-[8px] block text-[14px] font-medium text-gray-800">
           {uploadRule.label}
         </label>
         <label
           htmlFor={uploadInputId}
-          className="block cursor-pointer rounded-[8px] border-2 border-dashed border-[#E5E5E5] p-[20px] text-center transition-colors hover:bg-[#F9F9F9]"
+          className={uploadAreaClassName}
           onDragOver={(event) => event.preventDefault()}
           onDrop={onMediaDrop}
         >
@@ -243,30 +217,39 @@ export const ContentFormBody = ({
             Remove file
           </button>
         )}
-      </div>}
+      </div>
       {contentTypeLabel === "Videos" && (
         <div>
           <label htmlFor={`health-literacy-thumbnail-${mode}`} className="mb-[8px] block text-[14px] font-medium text-gray-800">
             Video thumbnail / poster
+          </label>
+          <label htmlFor={`health-literacy-thumbnail-${mode}`} className={uploadAreaClassName}>
+            <div>
+              <Icon iconName="Upload" height="32px" width="32px" fill="#D0D5DD" className="mx-auto mb-[8px]" />
+              <p className="text-[14px] font-medium text-gray-800">Upload thumbnail</p>
+              <p className="mt-[4px] break-all text-[12px] text-gray-500">
+                {formData.thumbnail?.name || formData.existingThumbnail?.filename || "Click to browse"}
+              </p>
+              <p className="mt-[8px] text-[11px] text-gray-400">JPG, PNG, GIF, WEBP: up to 25 MiB.</p>
+            </div>
           </label>
           <input
             id={`health-literacy-thumbnail-${mode}`}
             type="file"
             accept="image/jpeg,image/png,image/gif,image/webp"
             onChange={onThumbnailChange}
-            className="block w-full text-[13px]"
+            className="hidden"
           />
-          <p className={helperTextClassName}>
-            {formData.thumbnail?.name || formData.existingThumbnail?.filename || "Upload a separate image for the mobile video card (up to 25 MiB)."}
-          </p>
+          <p className={`${helperTextClassName} text-center`}>Upload an image for the video card.</p>
           {(formData.thumbnail || formData.existingThumbnail) && (
-            <button type="button" className="mt-[8px] text-[12px] font-medium text-red-500"
+            <button type="button" className="mx-auto mt-[8px] block text-[12px] font-medium text-red-500"
               onClick={onRemoveThumbnail}>
               Remove thumbnail
             </button>
           )}
         </div>
       )}
+      </div>}
       <div className="border-t border-[#E5E5E5] pt-[16px]">
         <p className="mb-[8px] text-[14px] font-medium text-gray-800">
           Publish Options

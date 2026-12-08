@@ -48,7 +48,7 @@ const SearchableSelect = ({
             ref={buttonRef} id={id} type="button" disabled={disabled}
             aria-label={`Account: ${selectedLabel || "All Accounts"}`}
             aria-haspopup="dialog" aria-expanded={open} aria-controls={`${id}-popup`}
-            className="flex h-[42px] w-full items-center justify-between gap-[8px] rounded-[10px] border border-[#E5E5E5] bg-white px-[12px] text-left text-sm text-[#333E4A] disabled:opacity-60"
+            className="app-filter-control flex h-[42px] w-full items-center justify-between gap-[8px] rounded-[10px] border border-[#E5E5E5] bg-white px-[12px] text-left text-sm text-[#333E4A] disabled:opacity-60"
             onClick={() => changeOpen(!open)}
             onKeyDown={(event) => {
                 if (event.key === "ArrowDown") { event.preventDefault(); changeOpen(true); }

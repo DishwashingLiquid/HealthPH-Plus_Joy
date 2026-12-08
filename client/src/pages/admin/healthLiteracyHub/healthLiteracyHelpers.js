@@ -2,10 +2,9 @@ import { UPLOAD_RULES } from "./helpers/healthLiteracyConfig";
 import { formatPhDate } from "../../../utils/dateTimeHelpers";
 
 export {
-  ANALYTICS_CONTENT_FILTERS,
-  ANALYTICS_REGIONS,
-  ANALYTICS_TIME_RANGES,
-  DEFAULT_ANALYTICS_OVERVIEW,
+  CONTENTS_ANALYTICS_CONTENT_FILTERS,
+  CONTENTS_ANALYTICS_REGIONS,
+  CONTENTS_ANALYTICS_TIME_RANGES,
   HEALTH_LITERACY_VISITOR_ID_KEY,
   ILLUSTRATIONS,
   INITIAL_FORM_DATA,
@@ -14,19 +13,13 @@ export {
 } from "./helpers/healthLiteracyConfig";
 
 export {
-  downloadCsv,
-  escapeCsvValue,
   formatNumber,
   formatPercent,
-  getAnalyticsCellText,
   getFilterLabel,
   getRegionLabel,
 } from "./helpers/healthLiteracyFormatting";
 
-export {
-  buildAnalyticsReport,
-  getHealthLiteracyVisitorId,
-} from "./helpers/healthLiteracyAnalytics";
+export { getHealthLiteracyVisitorId } from "../../../utils/healthLiteracyVisitor";
 
 export const normalizeContentTags = (tags) => {
   const sourceTags = Array.isArray(tags)

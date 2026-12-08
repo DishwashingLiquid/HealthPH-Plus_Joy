@@ -79,8 +79,7 @@ export default function ArticleContent({ article, onImageOpen }) {
     <header className="hl-reading-header">
       <h1>{article.articleTitle}</h1>
       {article.shortPreview?.trim() && <p className="hl-description">{article.shortPreview.trim()}</p>}
-      <p className="hl-meta">{[article.contentTypeLabel, article.readDuration, formatContentDate(article.datePublished)].filter(Boolean).join(" · ")}</p>
-      {article.organization && <p className="hl-meta">Organization: {article.organization}</p>}
+      <p className="hl-meta">{[article.contentTypeLabel, article.readDuration, formatContentDate(article.datePublished), article.organization && `Author's Organization: ${article.organization}`].filter(Boolean).join(" · ")}</p>
       {article.tags?.length > 0 && <p className="hl-meta">{article.tags.join(", ")}</p>}
     </header>
     {images.length > 0 && <ArticleCarousel key={article.id || article.articleSlug} article={article} images={images} onImageOpen={onImageOpen} />}

@@ -14,7 +14,6 @@ export const createEditFormData = ({ item, contentTypeLabel }) => {
     tags: normalizeContentTags(item.tags).join(", "),
     topics: normalizeContentTags(item.topics).join(", "),
     diseases: normalizeContentTags(item.diseases).join(", "),
-    ...(contentTypeLabel !== "Articles" ? { externalUrl: item.externalUrl ?? "", mediaUrl: item.mediaUrl === item.media?.url ? "" : item.mediaUrl ?? "" } : {}),
     media: null,
     mediaPreview: mainImage ? null : getContentMediaSource(item.media) || null,
     existingMedia: mainImage ? null : item.media ?? null,
@@ -66,10 +65,6 @@ export const buildContentFormPayload = ({
   payload.append("tags", JSON.stringify(normalizeContentTags(formData.tags)));
   payload.append("topics", JSON.stringify(normalizeContentTags(formData.topics)));
   payload.append("diseases", JSON.stringify(normalizeContentTags(formData.diseases)));
-  if (contentTypeLabel !== "Articles") {
-    payload.append("externalUrl", formData.externalUrl);
-    payload.append("mediaUrl", formData.mediaUrl);
-  }
   payload.append("publishToMobile", String(formData.publishToMobile));
   payload.append("publishToWebsite", String(formData.publishToWebsite));
 

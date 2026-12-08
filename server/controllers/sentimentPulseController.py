@@ -88,7 +88,7 @@ async def fetch_survey_results(
     serialized_survey = serialize_survey(survey)
     responses = list(
         survey_responses_collection.find(
-            {"surveyId": survey_id},
+            {"surveyId": survey_id, "platform": "mobile"},
             {"_id": 0, "answers": 1},
         )
     )
@@ -423,7 +423,7 @@ async def create_public_survey_response(
 
 
 """
-@desc     Fetch regional survey-response statistics from mobile and website
+@desc     Fetch regional mobile survey-response statistics
 route     GET api/sentiment-pulse/regional-analysis
 @access   Private
 """

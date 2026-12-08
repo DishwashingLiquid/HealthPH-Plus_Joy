@@ -11,11 +11,11 @@ from helpers.analyticsSymptomHelpers import get_entry_symptoms
 from helpers.dateTimeHelpers import parse_analytics_datetime
 from region_normalization import REGIONS, resolve_region
 
-PROCESSED_SELF_REPORT_QUERY = {"source_type": "self_report", "analysis_status": "PROCESSED"}
+PROCESSED_SELF_REPORT_QUERY = {"source_type": "self_report", "source_platform": "mobile_self_report", "analysis_status": "PROCESSED"}
 ELIGIBLE_REPORT_STATUSES = {"submitted", "for_review", "verified"}
 DISEASE_LABELS = {"TB": "Tuberculosis", "PN": "Pneumonia", "AURI": "Acute Upper Respiratory Infection", "COVID": "COVID-19"}
 READ_FIELDS = {field: 1 for field in (
-    "source_type", "analysis_status", "report_id", "sourcePublicId",
+    "source_type", "source_platform", "analysis_status", "report_id", "sourcePublicId",
     "event_time", "reporter", "location",
     "metadata.status", "metadata.symptom_labels", "analysis.symptoms",
     "analysis.symptom_extraction", "analysis.disease_labels",
