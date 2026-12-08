@@ -6,6 +6,7 @@ import { ToastContainer } from "react-toastify";
 
 import { authenticateUser, expireSession } from "./features/auth/authSlice";
 import useSessionExpiry from "./hooks/useSessionExpiry";
+import useModalNavigationLock from "./hooks/useModalNavigationLock";
 import { clearSessionStorage, hasLiveSession } from "./utils/authSession";
 
 import AuthLayout from "./layouts/AuthLayout";
@@ -65,6 +66,7 @@ function App() {
 
   const isPWA = useIsPWA();
   useSessionExpiry();
+  useModalNavigationLock();
 
   useEffect(() => {
     try {

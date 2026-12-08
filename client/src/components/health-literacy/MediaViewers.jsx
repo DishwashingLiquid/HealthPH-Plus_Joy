@@ -136,7 +136,7 @@ export function PhotoViewerBody({ article, images, initialIndex = 0, children, p
         <button className="hl-photo-icon-button hl-photo-next" type="button" aria-label="Next image" title="Next image" disabled={index === images.length - 1} onClick={() => go(index + 1)}><PhotoControlIcon name="next" /></button></>}
     </div>
     <aside className="hl-photo-information" tabIndex={0} aria-label="Photo details"><ContentDetails article={article} />
-      {image.caption && <p className="hl-description">{image.caption}</p>}{children}</aside>
+      <p className={`hl-description${String(image.caption || "").trim() ? "" : " hl-caption-empty"}`}>{String(image.caption || "").trim() || "no caption"}</p>{children}</aside>
   </div>;
 }
 

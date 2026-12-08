@@ -5,10 +5,11 @@ import "../assets/css/health-literacy.css";
 import HomeNavbar from "../components/HomeNavbar";
 import HomeFooter from "../components/HomeFooter";
 import { useFetchWebsiteHealthLiteracyContentQuery } from "../features/api/healthLiteracyHubSlice";
-import { formatContentDate, getArticleGalleryImages, getResourceImageSource, normalizeWebsiteContent, sortNewestFirst } from "../utils/healthLiteracyWebsiteContent";
+import { normalizeWebsiteContent, sortNewestFirst } from "../utils/healthLiteracyWebsiteContent";
 import ArticleItem from "../components/about-us/ArticleItem";
-import ArticleMedia, { ArticleMediaProvider } from "../components/about-us/ArticleMedia";
-import MediaViewer, { Attachment } from "../components/health-literacy/MediaViewers";
+import { ArticleMediaProvider } from "../components/about-us/ArticleMedia";
+import MediaViewer from "../components/health-literacy/MediaViewers";
+import ArticleContent from "../components/health-literacy/ArticleContent";
 import PublicContentActions from "../components/health-literacy/PublicContentActions";
 import usePublicContentView from "../components/health-literacy/usePublicContentView";
 
@@ -30,26 +31,11 @@ const ArticlePageContent = () => {
       <p role="status">{isFetching ? "Loading article…" : isError ? "Article could not be loaded." : "Article not found."}</p>
       {isError && <button type="button" className="public-button" onClick={refetch}>Retry article</button>}
     </main><HomeFooter /></div>;
-  const images = getArticleGalleryImages(article);
-  const showHero = () => setPreview({ images: [{ src: getResourceImageSource(article), alt: article.articleTitle }], index: 0 });
   return <div className="article-page-layout hl-reading public-buttons">
     <HomeNavbar background="solid" />
     <main className="hl-reading-surface">
       {back}
-      <article>
-        <header className="hl-reading-header">
-          <h1>{article.articleTitle}</h1>
-          <p className="hl-meta">{[article.contentTypeLabel, article.readDuration, formatContentDate(article.datePublished)].filter(Boolean).join(" · ")}</p>
-          {article.organization && <p className="hl-meta">Organization: {article.organization}</p>}
-          {article.tags?.length > 0 && <p className="hl-meta">{article.tags.join(", ")}</p>}
-        </header>
-        <div className="hl-article-attachment"><Attachment article={article} onImageOpen={showHero} /></div>
-        <div className="hl-prose">{(article.articleBody || article.articlePreview || "").split("\n").filter(Boolean).map((paragraph, i) => <p key={i}>{paragraph}</p>)}</div>
-        {images.length > 0 && <div className="hl-gallery">{images.map((image, i) => <figure key={image.id}>
-          <ArticleMedia src={image.src} alt={image.alt} onPreviewClick={() => setPreview({ images, index: i })} />
-          {image.caption && <figcaption>{image.caption}</figcaption>}
-        </figure>)}</div>}
-      </article>
+      <ArticleContent article={article} onImageOpen={(images, index) => setPreview({ images, index })} />
       <PublicContentActions key={`actions-${article.articleSlug}`} article={article} />
       <section className="hl-latest" aria-labelledby="latest-articles-heading">
         <h2 id="latest-articles-heading">Latest Articles</h2>

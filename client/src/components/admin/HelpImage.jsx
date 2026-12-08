@@ -226,7 +226,7 @@ const HelpImage = ({ image }) => {
       </div>
 
       {modalActive && (
-        <div className="help-image-modal">
+        <div data-app-modal="" className="help-image-modal">
           <div className="modal-backdrop"></div>
           <div className="modal-close" onClick={() => setModalActive(false)}>
             <Icon

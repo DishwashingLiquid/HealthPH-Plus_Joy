@@ -28,7 +28,6 @@ export const ContentFormBody = ({
   formData,
   uploadRule,
   mode,
-  organization,
   onFormChange,
   onMediaChange,
   onThumbnailChange,
@@ -80,18 +79,6 @@ export const ContentFormBody = ({
           placeholder="Enter content description"
           className="w-full max-h-[220px] rounded-[8px] border border-[#E5E5E5] px-[12px] py-[10px] text-[14px] focus:border-[#6A8EB5] focus:outline-none"
           rows="5"
-        />
-      </div>
-      <div>
-        <label htmlFor={`health-literacy-organization-${mode}`} className="mb-[8px] block text-[14px] font-medium text-gray-800">
-          Organization
-        </label>
-        <input
-          id={`health-literacy-organization-${mode}`}
-          type="text"
-          value={organization || ""}
-          readOnly
-          className="w-full rounded-[8px] border border-[#E5E5E5] bg-[#F2F4F7] px-[12px] py-[10px] text-[14px] text-gray-600"
         />
       </div>
       <div className="grid grid-cols-1 gap-[12px]">

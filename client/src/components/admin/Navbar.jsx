@@ -72,6 +72,7 @@ const Navbar = () => {
   );
 
   return (
+    <>
     <nav className="admin-navbar bg-white border-b-[2px] border-[#E5E5E5] h-[68px] flex-shrink-0  px-[20px] py-[16px]">
       <div className="flex justify-between items-center w-full">
         {/* LOGO */}
@@ -215,6 +216,7 @@ const Navbar = () => {
         ></div>
       </div>
 
+    </nav>
       {modalActive && (
         <Modal
           onConfirm={handleSignOut}
@@ -227,7 +229,7 @@ const Navbar = () => {
           color="destructive"
         />
       )}
-    </nav>
+    </>
   );
 };
 export default Navbar;

@@ -2483,7 +2483,7 @@ const AnalyticsEntryDetailsModal = ({
         : entry.created_at || entry.event_time;
 
     return (
-        <div className="fixed inset-x-0 bottom-0 top-[49px] z-50 flex items-center justify-center px-[20px] py-[32px]">
+        <div data-app-modal="" className="fixed inset-x-0 bottom-0 top-[49px] z-50 flex items-center justify-center px-[20px] py-[32px]">
             <div aria-hidden="true" className="absolute inset-0 bg-[#34405499] backdrop-blur-sm" />
 
             <div className="relative flex max-h-[calc(100vh-113px)] w-full max-w-[900px] flex-col overflow-hidden rounded-[12px] border border-[#E5E5E5] bg-white shadow-xl">
@@ -2657,7 +2657,7 @@ const BulkDatasetActionModal = ({
     const action = config[actionType] || config.download;
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center px-[20px] py-[24px]">
+        <div data-app-modal="" className="fixed inset-0 z-50 flex items-center justify-center px-[20px] py-[24px]">
             <div aria-hidden="true" className="absolute inset-0 bg-[#34405499] backdrop-blur-sm" />
             <div className="relative w-full max-w-[460px] overflow-hidden rounded-[12px] border border-[#E5E5E5] bg-white shadow-xl">
                 <div className="border-b border-[#E5E5E5] px-[20px] py-[16px]">
@@ -2755,7 +2755,7 @@ const DatasetPreviewModal = ({
     const currentStatusMessage = statusMessage[status];
 
     return (
-        <div className="fixed inset-x-0 bottom-0 top-[49px] z-50 flex items-center justify-center px-[20px] py-[32px]">
+        <div data-app-modal="" className="fixed inset-x-0 bottom-0 top-[49px] z-50 flex items-center justify-center px-[20px] py-[32px]">
             <div aria-hidden="true" className="absolute inset-0 bg-[#34405499] backdrop-blur-sm" />
 
             <div className="relative flex max-h-[calc(100vh-113px)] w-full max-w-[1100px] flex-col overflow-hidden rounded-[12px] border border-[#E5E5E5] bg-white shadow-xl">
@@ -2886,7 +2886,7 @@ const DeleteDatasetModal = ({
     onConfirm,
 }) => {
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center px-[20px] py-[24px]">
+        <div data-app-modal="" className="fixed inset-0 z-50 flex items-center justify-center px-[20px] py-[24px]">
             <div aria-hidden="true" className="absolute inset-0 bg-[#32205499] backdrop-blur-sm" />
 
             <div className="relative w-full max-w-[480px] overflow-hidden rounded-[12px] border border-[#E5E5E5] bg-white shadow-xl">
@@ -2943,7 +2943,7 @@ const UploadDatasetModal = ({ data, error, isLoading, onCancel, onConfirm }) => 
     const hasMissingHeaders = data.missingHeaders?.length > 0;
 
     return (
-        <div className="fixed inset-x-0 bottom-0 top-[49px] z-50 flex items-center justify-center px-[20px] py-[32px]">
+        <div data-app-modal="" className="fixed inset-x-0 bottom-0 top-[49px] z-50 flex items-center justify-center px-[20px] py-[32px]">
             <div aria-hidden="true" className="absolute inset-0 bg-[#34405499] backdrop-blur-sm" />
 
             <div className="relative flex max-h-[calc(100vh-113px)] w-full max-w-[1100px] flex-col overflow-hidden rounded-[12px] border border-[#E5E5E5] bg-white shadow-xl">

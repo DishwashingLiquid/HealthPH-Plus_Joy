@@ -17,6 +17,8 @@ import { ContentGrid } from "./ContentCards";
 import { ContentFormBody } from "./ContentFormBody";
 import { galleryValidationError } from "./contentGallery";
 import MediaViewer from "../../../../components/health-literacy/MediaViewers";
+import ArticleContent from "../../../../components/health-literacy/ArticleContent";
+import FeatureDialog from "../../../../components/health-literacy/FeatureDialog";
 import { ArticleMediaProvider } from "../../../../components/about-us/ArticleMedia";
 import { normalizeDashboardContent } from "../../../../utils/healthLiteracyWebsiteContent";
 import { stopCardPreviews } from "../../../../utils/healthLiteracyMedia";
@@ -417,6 +419,15 @@ const ContentTab = ({ contentTypeLabel }) => {
     searchQuery,
   });
 
+  const previewArticle = selectedMediaContent ? normalizeDashboardContent({
+    ...selectedMediaContent.item,
+    contentType,
+    media: selectedMediaContent.media ? { ...selectedMediaContent.media, url: getContentMediaSource(selectedMediaContent.media) } : null,
+    thumbnail: selectedMediaContent.item.thumbnail ? { ...selectedMediaContent.item.thumbnail, url: getContentMediaSource(selectedMediaContent.item.thumbnail) } : null,
+    galleryImages: (selectedMediaContent.item.galleryImages || []).map((entry) => ({ ...entry,
+      media: { ...entry.media, url: getContentMediaSource(entry.media) } })),
+  }) : null;
+
   return (
     <div className="hl-hub">
       <div className="rounded-[12px] border border-[#E5E5E5] bg-white p-[20px]">
@@ -494,7 +505,6 @@ const ContentTab = ({ contentTypeLabel }) => {
             formData={formData}
             uploadRule={uploadRule}
             mode={isEditModalOpen ? "edit" : "create"}
-            organization={isEditModalOpen ? editingContent.organization : user?.organization}
             onFormChange={handleFormChange}
             onMediaChange={handleMediaChange}
             onThumbnailChange={handleThumbnailChange}
@@ -529,23 +539,20 @@ const ContentTab = ({ contentTypeLabel }) => {
 
       {selectedMediaContent && (
         <ArticleMediaProvider>
-          <MediaViewer article={normalizeDashboardContent({ ...selectedMediaContent.item, contentType,
-            media: selectedMediaContent.media ? { ...selectedMediaContent.media, url: getContentMediaSource(selectedMediaContent.media) } : null,
-            thumbnail: selectedMediaContent.item.thumbnail ? { ...selectedMediaContent.item.thumbnail, url: getContentMediaSource(selectedMediaContent.item.thumbnail) } : null,
-            galleryImages: (selectedMediaContent.item.galleryImages || []).map((entry) => ({ ...entry,
-              media: { ...entry.media, url: getContentMediaSource(entry.media) } })),
-          })} onClose={() => setSelectedMediaContent(null)} dashboardActions={
+          {contentTypeLabel === "Articles" ? (
+            <FeatureDialog title={previewArticle.articleTitle} onClose={() => setSelectedMediaContent(null)} withinDashboard>
+              <div className="hl-reading-surface">
+                <ArticleContent article={previewArticle} />
+              </div>
+            </FeatureDialog>
+          ) : <MediaViewer article={previewArticle} onClose={() => setSelectedMediaContent(null)} dashboardActions={
             <div className="hl-details">
-              {contentTypeLabel === "Articles" && <div className="hl-prose">
-                <h2>Full description</h2>
-                {(selectedMediaContent.item.description || "").split("\n").filter(Boolean).map((paragraph, index) => <p key={index}>{paragraph}</p>)}
-              </div>}
               <p className="hl-meta">Website: {selectedMediaContent.publishToWebsite ? "Published" : "Unpublished"} · Mobile: {selectedMediaContent.publishToMobile ? "Published" : "Unpublished"}</p>
               {selectedMediaContent.canEdit && <button type="button" className="hl-button" onClick={() => {
                 const item = selectedMediaContent.item; setSelectedMediaContent(null); handleEditClick(item);
               }}>Edit</button>}
             </div>
-          } />
+          } />}
         </ArticleMediaProvider>
       )}
     </div>

@@ -1385,7 +1385,7 @@ const UserAccountModal = ({
   };
 
   return (
-    <div className="fixed inset-x-0 bottom-0 top-[49px] z-50 flex items-center justify-center px-[20px] py-[32px]">
+    <div data-app-modal="" className="fixed inset-x-0 bottom-0 top-[49px] z-50 flex items-center justify-center px-[20px] py-[32px]">
       <div aria-hidden="true" className="absolute inset-0 bg-[#34405499] backdrop-blur-sm" />
 
       <form
@@ -1781,7 +1781,7 @@ const OrganizationFormModal = ({
   };
 
   return (
-    <div className="fixed inset-x-0 bottom-0 top-[49px] z-50 flex items-center justify-center px-[20px] py-[32px]">
+    <div data-app-modal="" className="fixed inset-x-0 bottom-0 top-[49px] z-50 flex items-center justify-center px-[20px] py-[32px]">
       <div aria-hidden="true" className="absolute inset-0 bg-[#34405499] backdrop-blur-sm" />
 
       <form
@@ -2040,7 +2040,7 @@ const RoleLabelFormModal = ({
   };
 
   return (
-    <div className="fixed inset-x-0 bottom-0 top-[49px] z-50 flex items-center justify-center px-[20px] py-[32px]">
+    <div data-app-modal="" className="fixed inset-x-0 bottom-0 top-[49px] z-50 flex items-center justify-center px-[20px] py-[32px]">
       <div aria-hidden="true" className="absolute inset-0 bg-[#34405499] backdrop-blur-sm" />
 
       <form
@@ -2441,7 +2441,7 @@ const OrganizationDetailsModal = ({
     : organization.regions || [];
 
   return (
-    <div className="fixed inset-x-0 bottom-0 top-[49px] z-50 flex items-center justify-center px-[20px] py-[32px]">
+    <div data-app-modal="" className="fixed inset-x-0 bottom-0 top-[49px] z-50 flex items-center justify-center px-[20px] py-[32px]">
       <div aria-hidden="true" className="absolute inset-0 bg-[#34405499] backdrop-blur-sm" />
 
       <div className="relative flex max-h-[calc(100vh-113px)] w-full max-w-[900px] flex-col overflow-hidden rounded-[12px] border border-[#E5E5E5] bg-white shadow-xl">

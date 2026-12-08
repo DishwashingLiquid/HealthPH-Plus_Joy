@@ -17,7 +17,7 @@ const ModalWithBody = ({
   children,
 }) => {
   return (
-    <div className={`modal ${additionalClasses}`}>
+    <div data-app-modal="" className={`modal ${additionalClasses}`}>
       <div className="modal-backdrop" aria-hidden="true"></div>
       <div className="modal-container">
         <div className="modal-body !p-0">
