@@ -23,15 +23,15 @@ export default function TrendsOverview({ report }) {
   return <div className="space-y-4">
     <h3 className="text-lg font-semibold text-gray-800">Overall Sentiment</h3>
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-      <section aria-label="Feedback Sentiment" className="min-w-0 space-y-3 rounded-lg border border-gray-100 bg-gray-10 p-4">
-        <h4 className="text-sm font-semibold text-gray-700">Feedback Sentiment</h4>
+      <section aria-label="Sentiment" className="min-w-0 space-y-3 rounded-lg border border-gray-100 bg-gray-10 p-4">
+        <h4 className="text-sm font-semibold text-gray-700">Sentiment</h4>
         {hasSentiment ? <>
           <p className={`font-semibold text-gray-900 ${dominant === "tie" ? "text-2xl" : "text-3xl sm:text-4xl"}`}>
             {dominant === "tie" ? "Calm and Worried are equal" : `${displayShare(dominantShare)} ${leadingLabel}`}
           </p>
           <p className="text-sm text-gray-600">{dominant === "tie"
-            ? `${displayShare(dominantShare)} each · ${formatCount(totals.calm)} answers each out of ${formatCount(totals.predictedAnswers)} analyzed`
-            : `${formatCount(leadingCount)} of ${formatCount(totals.predictedAnswers)} analyzed ${totals.predictedAnswers === 1 ? "answer" : "answers"} ${leadingCount === 1 ? "is" : "are"} ${leadingLabel}`}</p>
+            ? `${formatCount(totals.calm)} of ${formatCount(totals.predictedAnswers)} analyzed answers each`
+            : `${formatCount(leadingCount)} of ${formatCount(totals.predictedAnswers)} analyzed ${totals.predictedAnswers === 1 ? "answer" : "answers"}`}</p>
           <div aria-hidden="true" className="flex h-2 overflow-hidden rounded-full bg-gray-100">
             {categories.map(({ label, share, color }) => <span key={label} style={{ width: `${share}%`, backgroundColor: color }} />)}
           </div>
@@ -44,8 +44,8 @@ export default function TrendsOverview({ report }) {
       <section aria-label="Rating Satisfaction" className="min-w-0 space-y-3 rounded-lg border border-gray-100 bg-gray-10 p-4">
         <h4 className="text-sm font-semibold text-gray-700">Rating Satisfaction</h4>
         {hasSatisfaction ? <>
-          <p className="text-3xl font-semibold text-gray-900 sm:text-4xl">{displayShare(totals.satisfactionShare)} <span style={{ color: SENTIMENT_COLORS.satisfaction }}>Satisfied</span></p>
-          <p className="text-sm text-gray-600">{formatCount(totals.satisfiedAnswers)} of {formatCount(totals.satisfactionAnswers)} scored {totals.satisfactionAnswers === 1 ? "answer" : "answers"} {totals.satisfiedAnswers === 1 ? "is" : "are"} Satisfied</p>
+          <p className="text-3xl font-semibold sm:text-4xl" style={{ color: SENTIMENT_COLORS.satisfaction }} aria-label={`${displayShare(totals.satisfactionShare)} satisfied`}>{displayShare(totals.satisfactionShare)}</p>
+          <p className="text-sm text-gray-600">{formatCount(totals.satisfiedAnswers)} of {formatCount(totals.satisfactionAnswers)} scored {totals.satisfactionAnswers === 1 ? "answer" : "answers"}</p>
           <p className="text-xs text-gray-600">Based on satisfaction ratings</p>
         </> : <p className="text-xl font-semibold text-gray-700">{satisfactionState}</p>}
       </section>

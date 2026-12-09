@@ -5,7 +5,7 @@ import TrendsOverview from "./TrendsOverview";
 import TrendsDistribution from "./TrendsDistribution";
 import TrendsDetailedData from "./TrendsDetailedData";
 import { SATISFACTION_COLORS, satisfactionTrendSeries, trendsMetrics } from "./trendsMetrics";
-import { dailySeries, formatCount, formatShare, isShare, reportingScope, SENTIMENT_COLORS } from "./sentimentContract";
+import { dailySeries, formatCount, formatShare, isShare, SENTIMENT_COLORS } from "./sentimentContract";
 
 export default function SentimentTrends({ report, surveys = [], isLoading, isFetching, isError, filterError, onRefresh }) {
   if (filterError) return <Message error>{filterError}</Message>;
@@ -19,9 +19,7 @@ export default function SentimentTrends({ report, surveys = [], isLoading, isFet
   const hasSatisfaction = isShare(report.totals?.satisfactionShare);
   return (
     <div className="space-y-3" aria-busy={isFetching}>
-      <p className="text-sm text-gray-600">{reportingScope(report)}</p>
-      <section aria-labelledby="sentiment-overview" className="space-y-3">
-      <h2 id="sentiment-overview" className="text-xl font-semibold text-gray-800">Overview</h2>
+      <section aria-label="Overall sentiment results" className="space-y-3">
       <div className="rounded-xl border border-gray-200 bg-white p-5">
         <TrendsOverview report={report} />
         {report.excludedInvalidSubmissionDates > 0 && <p className="mt-3 text-sm text-gray-600">{formatCount(report.excludedInvalidSubmissionDates)} answers left out due to missing or invalid dates.</p>}
@@ -82,12 +80,10 @@ function Message({ children, error = false }) {
 
 function SentimentTrendsSkeleton() {
   return <div className="space-y-3" aria-busy="true">
-    <LoadingSkeleton className="h-[14px] w-[420px]" label="Loading reporting scope..." />
-    <h2 className="text-xl font-semibold text-gray-800">Overview</h2>
     <div className="rounded-[12px] border border-[#E5E5E5] bg-white p-[20px]">
       <h3 className="mb-[16px] text-lg font-semibold text-gray-800">Overall Sentiment</h3>
       <div className="grid grid-cols-1 gap-[16px] sm:grid-cols-2">
-        {["Feedback Sentiment", "Rating Satisfaction"].map((title) => <div key={title} className="rounded-[8px] border border-[#E5E5E5] p-[16px]">
+        {["Sentiment", "Rating Satisfaction"].map((title) => <div key={title} className="rounded-[8px] border border-[#E5E5E5] p-[16px]">
           <h4 className="mb-[12px] text-sm font-semibold text-gray-700">{title}</h4>
           <LoadingSkeleton className="h-[32px] w-[170px]" /><div className="mt-[12px]"><LoadingSkeleton className="h-[14px] w-[230px]" /></div>
         </div>)}

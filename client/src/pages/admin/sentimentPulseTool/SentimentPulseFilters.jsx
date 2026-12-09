@@ -1,6 +1,8 @@
 /* eslint-disable react/prop-types */
 import { useRef, useState } from "react";
 import useOutsideClick from "../../../hooks/useOutsideClick";
+import Icon from "../../../components/Icon";
+import { ToolbarSelect } from "../../../components/ToolbarControls";
 import {
   DASHBOARD_REGIONS as REGIONS,
   getDashboardRegionLabel as getRegionLabel,
@@ -32,19 +34,19 @@ export default function SentimentPulseFilters({
   return (
     <div className="rounded-[12px] border border-[#E5E5E5] bg-white p-[20px]">
       <div className={children || trailingAction ? "flex flex-col gap-[12px] sm:flex-row sm:flex-wrap sm:items-center" : "flex flex-col gap-[12px] sm:flex-row"}>
-        <div className="w-full sm:w-[140px]">
-          <select
+        <label className="w-full sm:w-[140px]">
+          <span className="sr-only">Reporting time range</span>
+          <ToolbarSelect
             value={timeRange}
-            aria-label="Reporting time range"
             onChange={(event) => onTimeRangeChange(event.target.value)}
-            className="min-h-[40px] w-full rounded-[10px] border border-[#E5E5E5] bg-white px-[14px] py-[10px] text-sm text-gray-800 outline-none focus:border-[#32418C] focus:ring-2 focus:ring-[#D9E3F2]"
+            className="w-full min-w-0 text-gray-800"
           >
             <option value="last-7-days">Last 7 Days</option>
             <option value="last-30-days">Last 30 Days</option>
             <option value="last-90-days">Last 90 Days</option>
             <option value="custom">Custom Range</option>
-          </select>
-        </div>
+          </ToolbarSelect>
+        </label>
 
         <div className="w-full sm:w-[140px]">
           <div className="relative" ref={regionDropdownRef}>
@@ -61,7 +63,7 @@ export default function SentimentPulseFilters({
                   ? "All Regions"
                   : `${selectedRegions.length} Selected`}
               </span>
-              <span className="text-xs font-semibold text-gray-500">v</span>
+              <span className="shrink-0" aria-hidden="true"><Icon iconName="ChevronDown" width="16px" height="16px" fill="none" stroke="#8693A0" /></span>
             </button>
 
             {showRegionDropdown && (

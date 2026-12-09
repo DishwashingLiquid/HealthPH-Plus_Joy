@@ -1,7 +1,7 @@
 import PropTypes from "prop-types";
 import LoadingSkeleton from "../../../components/LoadingSkeleton";
-import { formatShare, surveyCardSentiment, reportingScope, formatCount } from "./sentimentContract";
-import { formatPhDate, formatPhDateTime, parsePhDate } from "../../../utils/dateTimeHelpers";
+import { formatShare, surveyCardSentiment, formatCount } from "./sentimentContract";
+import { formatPhDateTime, parsePhDate } from "../../../utils/dateTimeHelpers";
 
 const monthLabel = (month) => {
   const date = parsePhDate(`${month}-01`);
@@ -15,7 +15,6 @@ const detailClass = "mt-[6px] text-xs text-gray-500";
 export default function SurveySummaryCards({ summary, isLoading, isError, sentimentReport, isSentimentLoading, isSentimentError, onRetry }) {
   const assessment = surveyCardSentiment(sentimentReport);
   const sentimentLabel = ({ "Not configured": "Not available", "No eligible feedback": "No answers to analyze", "Not processed": "No results yet" })[assessment.label] || assessment.label;
-  const scope = sentimentReport && !isSentimentError ? reportingScope(sentimentReport) : "Sentiment Trends date, region, and survey filters";
   const change = summary?.responseChangePercent;
   const changeText = !summary ? "Unavailable" : change === null ? summary.surveyResponses === 0 ? "No responses yet" : "No comparison yet"
     : Number.isFinite(change) ? `${change > 0 ? "↑" : change < 0 ? "↓" : "→"} ${Math.abs(change).toFixed(1)}%` : "Unavailable";
@@ -31,31 +30,27 @@ export default function SurveySummaryCards({ summary, isLoading, isError, sentim
       </>}</p>
       <p className={detailClass}>{isSentimentLoading ? <LoadingSkeleton className="h-[12px] w-[140px]" label="Loading analyzed answer count..." />
         : !isSentimentError && sentimentReport ? `${formatCount(sentimentReport.totals?.predictedAnswers)} analyzed answers` : "Analyzed mobile answers"}</p>
-      <p className="mt-3 text-xs text-gray-500" title={scope}>Current Trends filters<span className="sr-only">: {scope}</span></p>
       {!isSentimentLoading && !isSentimentError && sentimentReport?.totals?.answersWithoutResults > 0 && <p className={detailClass}>{formatCount(sentimentReport.totals.answersWithoutResults)} without results</p>}
     </div>
     <div className={cardClass}>
       <h3 className={headingClass}>Survey Responses</h3>
       <p className={valueClass}>{isLoading ? <LoadingSkeleton className="h-[28px] w-[90px]" label="Loading survey response count..." /> : summary ? formatCount(summary.surveyResponses) : "Unavailable"}</p>
-      <p className={detailClass}>{isLoading ? <LoadingSkeleton className="h-[12px] w-[155px]" label="Loading publication month..." /> : summary ? `Published surveys: ${monthLabel(summary.currentPublicationMonth)}` : "Published surveys"}</p>
-      <p className={`mt-[8px] text-sm font-semibold ${change > 0 ? "text-[#166534]" : change < 0 ? "text-[#B42318]" : "text-gray-500"}`}>
-        {isLoading ? <LoadingSkeleton className="h-[14px] w-[85px]" label="Loading response comparison..." /> : changeText}
+      <p className="mt-[8px] whitespace-nowrap text-xs text-gray-500">
+        {isLoading ? <LoadingSkeleton className="h-[12px] w-[180px]" label="Loading response comparison..." /> : <>
+          <span className={`font-semibold ${change > 0 ? "text-[#166534]" : change < 0 ? "text-[#B42318]" : "text-gray-500"}`}>{changeText}</span>
+          {Number.isFinite(change) && summary?.previousPublicationMonth && ` vs ${monthLabel(summary.previousPublicationMonth)}`}
+        </>}
       </p>
-      <p className={detailClass}>{isLoading ? <LoadingSkeleton className="h-[12px] w-[190px]" label="Loading previous-month responses..." /> : summary && `vs ${monthLabel(summary.previousPublicationMonth)} · ${formatCount(summary.previousMonthResponses)} responses`}</p>
     </div>
     <div className={cardClass}>
       <h3 className={headingClass}>Active Regions</h3>
       <p className={valueClass}>{isLoading ? <LoadingSkeleton className="h-[28px] w-[90px]" label="Loading active regions..." /> : summary ? `${summary.activeRegions}/${summary.totalRegions}` : "Unavailable"}</p>
-      <p className={detailClass}>With responses</p>
-      <p className={detailClass}>{isLoading ? <LoadingSkeleton className="h-[12px] w-[180px]" label="Loading published survey count..." />
-        : !summary ? "Latest published surveys" : !summary.publishedSurveyCount ? "No published surveys" : `Latest ${summary.publishedSurveyCount} published ${summary.publishedSurveyCount === 1 ? "survey" : "surveys"}`}</p>
-      {!isLoading && summary?.unknownRegionResponses > 0 && <p className={detailClass}>{formatCount(summary.unknownRegionResponses)} responses · region unknown</p>}
+      <p className={`${detailClass} whitespace-nowrap`}>Regions with survey responses</p>
     </div>
     <div className={cardClass}>
       <h3 className={headingClass}>Latest Response</h3>
       <p className="text-lg font-semibold text-gray-800">{isLoading ? <LoadingSkeleton className="h-[22px] w-[190px]" label="Loading latest response date..." /> : !summary ? "Unavailable" : summary.responseCutoff ? formatPhDateTime(summary.responseCutoff) : "No responses yet"}</p>
       <p className={detailClass}>Philippine time</p>
-      <p className="mt-[12px] border-t border-[#E5E5E5] pt-[8px] text-sm text-gray-700">Next month: {isLoading ? <LoadingSkeleton className="h-[14px] w-[100px]" label="Loading next reporting period..." /> : <span className="font-semibold text-[#32418C]">{summary ? formatPhDate(summary.nextReportingPeriod) : "Unavailable"}</span>}</p>
     </div>
   </div>;
 }
