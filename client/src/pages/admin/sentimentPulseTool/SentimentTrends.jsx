@@ -1,4 +1,5 @@
 /* eslint-disable react/prop-types */
+import LoadingSkeleton, { ChartSkeleton } from "../../../components/LoadingSkeleton";
 import { ComposedChart, BarChart, Line, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
 import TrendsOverview from "./TrendsOverview";
 import TrendsDistribution from "./TrendsDistribution";
@@ -9,7 +10,8 @@ import { dailySeries, formatCount, formatShare, isShare, reportingScope, SENTIME
 export default function SentimentTrends({ report, surveys = [], isLoading, isFetching, isError, filterError, onRefresh }) {
   if (filterError) return <Message error>{filterError}</Message>;
   if (isError) return <Message error>Unable to load results. <button type="button" onClick={onRefresh} className="underline">Try again</button></Message>;
-  if (isLoading || !report) return <Message>{isLoading ? "Loading results..." : "Results are unavailable."}</Message>;
+  if (isLoading) return <SentimentTrendsSkeleton />;
+  if (!report) return <Message>Results are unavailable.</Message>;
   const series = dailySeries(report);
   const satisfactionSeries = satisfactionTrendSeries(report);
   const distributions = trendsMetrics(report);
@@ -76,4 +78,41 @@ export default function SentimentTrends({ report, surveys = [], isLoading, isFet
 
 function Message({ children, error = false }) {
   return <div role={error ? "alert" : undefined} className={`rounded-lg border p-5 text-sm ${error ? "border-destructive-200 bg-destructive-50 text-destructive-700" : "border-dashed border-gray-300 bg-gray-50 text-gray-600"}`}>{children}</div>;
+}
+
+function SentimentTrendsSkeleton() {
+  return <div className="space-y-3" aria-busy="true">
+    <LoadingSkeleton className="h-[14px] w-[420px]" label="Loading reporting scope..." />
+    <h2 className="text-xl font-semibold text-gray-800">Overview</h2>
+    <div className="rounded-[12px] border border-[#E5E5E5] bg-white p-[20px]">
+      <h3 className="mb-[16px] text-lg font-semibold text-gray-800">Overall Sentiment</h3>
+      <div className="grid grid-cols-1 gap-[16px] sm:grid-cols-2">
+        {["Feedback Sentiment", "Rating Satisfaction"].map((title) => <div key={title} className="rounded-[8px] border border-[#E5E5E5] p-[16px]">
+          <h4 className="mb-[12px] text-sm font-semibold text-gray-700">{title}</h4>
+          <LoadingSkeleton className="h-[32px] w-[170px]" /><div className="mt-[12px]"><LoadingSkeleton className="h-[14px] w-[230px]" /></div>
+        </div>)}
+      </div>
+      <div className="mt-[16px] border-t border-[#E5E5E5] pt-[16px]">
+        <h4 className="mb-[10px] text-sm font-semibold text-gray-800">Answer Analysis Coverage</h4>
+        <LoadingSkeleton className="h-[14px] w-[65%]" />
+      </div>
+    </div>
+    <div className="grid grid-cols-1 gap-[12px] xl:grid-cols-2">
+      {["Worried Share Over Time", "Satisfaction Answers Over Time"].map((title) => <section key={title} className="min-w-0 rounded-[12px] border border-[#E5E5E5] bg-white p-[20px]">
+        <h3 className="mb-[16px] text-lg font-semibold text-gray-800">{title}</h3><ChartSkeleton height={300} />
+      </section>)}
+    </div>
+    <h2 className="text-xl font-semibold text-gray-800">Trends</h2>
+    <div className="grid grid-cols-1 gap-[12px] xl:grid-cols-2">
+      {["Sentiment Distribution", "Satisfaction Distribution"].map((title) => <section key={title} className="min-w-0 rounded-[12px] border border-[#E5E5E5] bg-white p-[20px]">
+        <h3 className="mb-[16px] text-lg font-semibold text-gray-800">{title}</h3><ChartSkeleton height={title === "Sentiment Distribution" ? 175 : 230} />
+        <div className="mb-[12px] grid grid-cols-3 text-sm font-semibold text-gray-600"><span>Category</span><span>Percent</span><span className="text-right">Answers</span></div>
+        {[1, 2, 3].slice(0, title === "Sentiment Distribution" ? 2 : 3).map((row) => <div key={row} className="flex justify-between border-t border-[#E5E5E5] py-[10px]"><LoadingSkeleton className="h-[14px] w-[25%]" /><LoadingSkeleton className="h-[14px] w-[20%]" /><LoadingSkeleton className="h-[14px] w-[15%]" /></div>)}
+      </section>)}
+    </div>
+    <section className="rounded-[12px] border border-[#E5E5E5] bg-white p-[20px]">
+      <h2 className="mb-[16px] text-xl font-semibold text-gray-800">Detailed Data</h2>
+      {[1, 2, 3].map((row) => <div key={row} className="flex gap-[16px] border-b border-[#E5E5E5] py-[16px]"><LoadingSkeleton className="h-[16px] w-[40%]" /><LoadingSkeleton className="h-[16px] w-[20%]" /><LoadingSkeleton className="h-[16px] w-[20%]" /></div>)}
+    </section>
+  </div>;
 }

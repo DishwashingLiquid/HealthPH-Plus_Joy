@@ -6,6 +6,8 @@ import { sentimentPulseApi, useFetchSentimentPulseProcessingQuery, useProcessSen
 import SentimentSummary from "./SentimentSummary";
 import { formatCount, formatShare, isActiveJob, jobLabel, processNotice, surveyAggregate, surveyCardSentiment } from "./sentimentContract";
 
+import LoadingSkeleton from "../../../components/LoadingSkeleton";
+import { ToolbarButton } from "../../../components/ToolbarControls";
 import { getRequestErrorMessage } from "../../../utils/apiErrorHelpers";
 
 const cardColors = { calm: "#15803D", worried: "#DC2626" };
@@ -18,15 +20,16 @@ export function SurveySentiment({ surveyId, ended }) {
     : query.isError ? { label: "Unavailable", share: null }
       : !query.currentData ? { label: "Loading...", share: null }
         : surveyCardSentiment(summary);
+  const loading = ended && query.isFetching;
   const color = cardColors[assessment.kind] || "#6B7280";
   return (
     <div className="w-fit max-w-[190px] self-center text-center lg:shrink-0" role="status" aria-live="polite" aria-atomic="true">
       <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Sentiment</p>
       <p className="mt-[6px] text-[28px] font-semibold leading-none" style={{ color }}>
-        {assessment.share === null ? <>&mdash;</> : <>{formatShare(assessment.share)}{assessment.kind === "tie" && <span className="text-sm"> each</span>}</>}
+        {loading ? <LoadingSkeleton className="h-[28px] w-[90px]" label="Loading survey sentiment..." /> : assessment.share === null ? "Unavailable" : <>{formatShare(assessment.share)}{assessment.kind === "tie" && <span className="text-sm"> each</span>}</>}
       </p>
       <p className="mt-[4px] text-sm font-semibold" style={{ color }}>
-        {assessment.kind === "tie" ? <><span style={{ color: cardColors.calm }}>Calm</span> / <span style={{ color: cardColors.worried }}>Worried</span></> : assessment.label}
+        {loading ? <LoadingSkeleton className="h-[14px] w-[120px]" label="Loading sentiment label..." /> : assessment.kind === "tie" ? <><span style={{ color: cardColors.calm }}>Calm</span> / <span style={{ color: cardColors.worried }}>Worried</span></> : assessment.label}
       </p>
       {assessment.share !== null && <p className="mt-2 text-xs text-gray-500">
         {formatCount(summary.totals.predictedAnswers)} of {formatCount(summary.totals.eligibleAnswers)} answers analyzed
@@ -45,8 +48,8 @@ export default function SurveyFeedback({ surveyId, ended, onSnapshot, detailed =
   const previousCoverage = useRef();
   const dispatch = useDispatch();
   const query = useFetchSentimentPulseProcessingQuery(surveyId, {
-    skip: !ended, pollingInterval: fastPolling ? 5000 : 60000,
-    refetchOnMountOrArgChange: true, refetchOnFocus: true,
+    skip: !ended, pollingInterval: fastPolling ? 5000 : 0,
+    refetchOnMountOrArgChange: true,
   });
   const [processSurvey, { isLoading: isSending }] = useProcessSentimentPulseSurveyMutation({ fixedCacheKey: `sentiment-process-${surveyId}` });
   const data = query.currentData;
@@ -87,8 +90,8 @@ export default function SurveyFeedback({ surveyId, ended, onSnapshot, detailed =
 
   if (!ended) return <p className="text-sm text-gray-500">Written-feedback analysis is available after the survey ends.</p>;
   const processButton = (
-    <button type="button" onClick={handleProcess} disabled={isSending || isActionPending || active}
-      className="public-button public-button--small">{isSending || isActionPending ? "Requesting..." : active ? "Processing..." : "Process"}</button>
+    <ToolbarButton type="button" onClick={handleProcess} disabled={isSending || isActionPending || active}
+      variant="primary">{isSending || isActionPending ? "Requesting..." : active ? "Processing..." : "Process"}</ToolbarButton>
   );
   if (buttonOnly) return <>
     {processButton}
@@ -100,7 +103,7 @@ export default function SurveyFeedback({ surveyId, ended, onSnapshot, detailed =
       <p className="text-xs text-gray-500">Whole-survey mobile answers · All dates and regions</p>
       {query.isError ? <p role="alert" className="text-sm text-destructive-700">Unable to load feedback results. No current summary is available.</p>
         : data ? <SentimentSummary summary={data.summary} row={row} compact={!detailed} />
-          : <p className="text-sm text-gray-500">Loading feedback results...</p>}
+          : <div className="flex flex-col gap-[10px]"><LoadingSkeleton className="h-[24px] w-[180px]" label="Loading feedback results..." /><LoadingSkeleton className="h-[14px] w-[260px]" /><LoadingSkeleton className="h-[14px] w-[210px]" /></div>}
       {data?.summary?.mixedModelVersions && <p className="text-xs text-warning-800">Includes multiple model versions.</p>}
       <div className="flex flex-wrap gap-2">
         {processButton}

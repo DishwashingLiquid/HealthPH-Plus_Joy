@@ -1,4 +1,5 @@
 import PropTypes from "prop-types";
+import LoadingSkeleton from "../../../components/LoadingSkeleton";
 import {
   formatCount,
   formatShare,
@@ -76,17 +77,15 @@ export default function RegionalAnalysis({
   const incompleteLinks = report?.totals?.submissionCountStatus === "incomplete";
 
   return (
-    <div className="flex flex-col gap-[14px]">
-      {isLoading && <StateMessage>Loading regional analytics...</StateMessage>}
+    <div className="flex flex-col gap-[14px]" aria-busy={isLoading || isFetching}>
       {isError && <StateMessage error>Regional analytics could not be loaded. Try Refresh Results.</StateMessage>}
       {!isLoading && !isError && (!report || !totals || !Array.isArray(report.regions) || report.regionsComplete !== true) &&
         <StateMessage error>Some regional analytics fields are unavailable. Try Refresh Results.</StateMessage>}
-      {isFetching && <p className="text-right text-xs font-medium text-[#475467]" aria-live="polite">Updating results...</p>}
 
       <section aria-labelledby="regional-overview" className="rounded-[12px] border border-[#E5E5E5] bg-white p-[20px]">
         <h2 id="regional-overview" className="mb-4 text-[18px] font-semibold text-gray-800">Regional overview</h2>
         <div className="grid grid-cols-1 gap-[10px] sm:grid-cols-3">
-          <SummaryMetric label="Survey responses analyzed" value={totals?.analyzedSubmissions} />
+          <SummaryMetric label="Survey responses analyzed" value={totals?.analyzedSubmissions} loading={isLoading} />
           <AnswerMetrics report={report} row={totals} loading={isLoading} />
         </div>
         <p className="mt-3 text-xs leading-relaxed text-[#52607A]">All surveys | Mobile survey analytics | Stored results only. Anonymous and repeated submissions included.</p>
@@ -135,10 +134,15 @@ export default function RegionalAnalysis({
             Show regions with no data
           </label>}
         </div>
-        {cardRows.length === 0 && <p className="py-4 text-sm text-[#667085]">
-          {isLoading ? "Loading regional results..." : hasRegionalData ? "No regional activity for these filters." : "Regional results are unavailable."}
+        {!isLoading && cardRows.length === 0 && <p className="py-4 text-sm text-[#667085]">
+          {hasRegionalData ? "No regional activity for these filters." : "Regional results are unavailable."}
         </p>}
         <div className="grid grid-cols-1 gap-[14px] md:grid-cols-2 xl:grid-cols-4">
+          {isLoading && cardRows.length === 0 && [1, 2, 3, 4].map((row) => <article key={row} className="min-w-0 rounded-[12px] border border-[#E5E5E5] bg-white p-[16px]">
+            <LoadingSkeleton className="h-[18px] w-[70%]" label="Loading region..." />
+            <div className="mt-[28px]"><SummaryMetric label="Survey responses analyzed" loading /></div>
+            <div className="mt-[16px] space-y-[16px]"><AnswerMetrics loading compact /></div>
+          </article>)}
           {cardRows.map(({ value, label, data }) => (
             <article
               key={value}
@@ -150,7 +154,7 @@ export default function RegionalAnalysis({
                 {value === "unknown" && <p className="mt-1 text-xs text-[#52607A]">Location could not be identified</p>}
               </header>
               <div className="p-4">
-                <p className="text-[28px] font-semibold leading-none tabular-nums text-gray-800">{isLoading ? "Loading..." : formatCount(data?.analyzedSubmissions)}</p>
+                <p className="text-[28px] font-semibold leading-none tabular-nums text-gray-800">{isLoading ? <LoadingSkeleton className="h-[28px] w-[90px]" /> : formatCount(data?.analyzedSubmissions)}</p>
                 <p className="mt-[6px] text-sm text-[#52607A]">Survey responses analyzed</p>
                 <p className="mt-1 text-xs text-[#667085]">Distinct survey submissions</p>
                 <div className="mt-4 grid grid-cols-1 gap-3 border-t border-[#EDF1F7] pt-3 text-sm">
@@ -168,7 +172,8 @@ export default function RegionalAnalysis({
         <h3 className="my-[16px] text-[18px] font-semibold text-gray-800">
           Survey Responses Analyzed by Region
         </h3>
-        {!hasRegionalData && <p className="mb-3 text-sm text-[#667085]">{isLoading ? "Loading comparison..." : "Comparison data unavailable. Try Refresh Results."}</p>}
+        {isLoading && <div className="mb-3 space-y-[16px]">{[1, 2, 3].map((row) => <LoadingSkeleton key={row} className="h-[20px] w-full" label="Loading regional comparison..." />)}</div>}
+        {!isLoading && !hasRegionalData && <p className="mb-3 text-sm text-[#667085]">Comparison data unavailable. Try Refresh Results.</p>}
         {incompleteLinks && <p className="mb-3 text-sm text-[#854A0E]">Exact regional comparison unavailable until submission links are resolved.</p>}
         <div className="space-y-3">
           {rows.map(({ value, label, data }) => {
@@ -187,7 +192,7 @@ export default function RegionalAnalysis({
                   />
                 </div>
                 <span className="text-sm font-semibold tabular-nums text-[#475467] sm:text-right">
-                  {formatCount(data?.analyzedSubmissions)}
+                  {isLoading ? <LoadingSkeleton className="h-[16px] w-[60px]" /> : formatCount(data?.analyzedSubmissions)}
                 </span>
               </div>
             );
@@ -198,15 +203,15 @@ export default function RegionalAnalysis({
   );
 }
 
-const SummaryMetric = ({ label, value }) => (
+const SummaryMetric = ({ label, value, loading = false }) => (
   <div className="rounded-[10px] bg-[#F6F8FB] px-[14px] py-[12px]">
     <p className="text-xs font-medium text-[#667085]">{label}</p>
-    <p className="mt-[6px] text-[28px] font-semibold leading-none tabular-nums text-[#253052]">{formatCount(value)}</p>
+    <p className="mt-[6px] text-[28px] font-semibold leading-none tabular-nums text-[#253052]">{loading ? <LoadingSkeleton className="h-[28px] w-[90px]" /> : formatCount(value)}</p>
     <p className="mt-2 text-xs text-[#667085]">Distinct survey submissions</p>
   </div>
 );
 
-SummaryMetric.propTypes = { label: PropTypes.string, value: PropTypes.number };
+SummaryMetric.propTypes = { label: PropTypes.string, value: PropTypes.number, loading: PropTypes.bool };
 
 const AnswerMetrics = ({ report, row, loading = false, compact = false }) => {
   const { sentiment, satisfaction, coverage, incomplete } = regionalAssessment(report, row);
@@ -215,15 +220,15 @@ const AnswerMetrics = ({ report, row, loading = false, compact = false }) => {
     <div className={metricClass}>
       <p className="text-xs font-medium text-[#52607A]">Sentiment</p>
       <p className="mt-[6px] text-lg font-semibold tabular-nums" style={{ color: SENTIMENT_COLORS[sentiment.kind] || "#344054" }}>
-        {loading ? "Loading..." : sentiment.kind === "tie" ? <><span style={{ color: SENTIMENT_COLORS.calm }}>Calm</span> / <span style={{ color: SENTIMENT_COLORS.worried }}>Worried</span></> : regionalDisplayLabel(sentiment.label)}
+        {loading ? <LoadingSkeleton className="h-[22px] w-[120px]" /> : sentiment.kind === "tie" ? <><span style={{ color: SENTIMENT_COLORS.calm }}>Calm</span> / <span style={{ color: SENTIMENT_COLORS.worried }}>Worried</span></> : regionalDisplayLabel(sentiment.label)}
       </p>
       {sentiment.share !== null && <p className="mt-1 text-sm font-semibold text-[#344054]">{formatShare(sentiment.share)}{sentiment.kind === "tie" ? " each" : " of analyzed answers"}</p>}
-      <p className="mt-1 text-xs leading-relaxed text-[#667085]">{loading ? "" : coverage.replace("eligible answers", "answers")}</p>
+      <p className="mt-1 text-xs leading-relaxed text-[#667085]">{loading ? <LoadingSkeleton className="h-[12px] w-[170px]" /> : coverage.replace("eligible answers", "answers")}</p>
       {incomplete && <p className="mt-1 text-xs font-medium text-[#B45309]">{formatCount(row?.eligibleAnswers - row?.predictedAnswers)} answers have no result.</p>}
     </div>
     <div className={metricClass}>
       <p className="text-xs font-medium text-[#52607A]">Satisfaction</p>
-      <p className="mt-[6px] text-lg font-semibold tabular-nums" style={{ color: satisfaction.share === null ? "#344054" : SENTIMENT_COLORS.satisfaction }}>{loading ? "Loading..." : regionalDisplayLabel(satisfaction.label)}</p>
+      <p className="mt-[6px] text-lg font-semibold tabular-nums" style={{ color: satisfaction.share === null ? "#344054" : SENTIMENT_COLORS.satisfaction }}>{loading ? <LoadingSkeleton className="h-[22px] w-[120px]" /> : regionalDisplayLabel(satisfaction.label)}</p>
       {row && report?.satisfactionStatus === "configured" && <p className="mt-1 text-xs text-[#667085]">{formatCount(row ? row.satisfiedAnswers : 0)} satisfied answers out of {formatCount(row ? row.satisfactionAnswers : 0)}</p>}
     </div>
   </>;

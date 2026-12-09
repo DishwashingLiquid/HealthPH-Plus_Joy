@@ -4,6 +4,7 @@ import { Model } from "survey-core";
 import { Survey } from "survey-react-ui";
 import "survey-core/survey-core.css";
 import ModalWithBody from "../../../components/admin/ModalWithBody";
+import LoadingSkeleton from "../../../components/LoadingSkeleton";
 import { formatCount } from "./sentimentContract";
 import {
   useEndSentimentPulseSurveyMutation,
@@ -241,7 +242,14 @@ function MobileSurveyResultsModal({ surveyId, onClose }) {
     >
       <div className="max-h-[calc(100vh-230px)] overflow-y-auto px-5 py-5">
         {isFetching && (
-          <EmptyState message="Loading survey results..." />
+          <div className="space-y-[20px]" aria-busy="true">
+            <LoadingSkeleton className="h-[22px] w-[65%]" label="Loading survey results..." />
+            {[1, 2, 3].map((row) => <div key={row} className="space-y-[12px] rounded-[12px] border border-[#E5E5E5] p-[20px]">
+              <LoadingSkeleton className="h-[16px] w-[60%]" />
+              <LoadingSkeleton className="h-[14px] w-[85%]" />
+              <LoadingSkeleton className="h-[14px] w-[70%]" />
+            </div>)}
+          </div>
         )}
 
         {!isFetching && isError && (
@@ -972,6 +980,7 @@ export default function MobileSurveys({
   isError,
   onEdit = () => {},
   onFeedbackSnapshot,
+  onRetry,
 }) {
   const [selectedResultsSurveyId, setSelectedResultsSurveyId] = useState("");
   const [surveyToEnd, setSurveyToEnd] = useState(null);
@@ -1013,8 +1022,17 @@ export default function MobileSurveys({
 
   if (isLoading) {
     return (
-      <div className="rounded-[12px] border border-[#E5E5E5] bg-white px-[20px] py-[32px] text-center text-sm text-gray-500">
-        Loading mobile surveys...
+      <div className="flex flex-col gap-[10px]" aria-busy="true">
+        {[1, 2, 3].map((row) => <div key={row} className="flex flex-col gap-[18px] rounded-[12px] border border-[#E5E5E5] bg-white p-[20px] lg:flex-row lg:items-center">
+          <div className="min-w-0 flex-1 space-y-[12px]">
+            <LoadingSkeleton className="h-[20px] w-[65%]" label="Loading mobile survey..." />
+            <LoadingSkeleton className="h-[14px] w-[80%]" />
+            <LoadingSkeleton className="h-[14px] w-[55%]" />
+            <LoadingSkeleton className="h-[10px] w-full" />
+          </div>
+          <div className="space-y-[12px] lg:w-[160px]"><LoadingSkeleton className="h-[28px] w-[120px]" /><LoadingSkeleton className="h-[14px] w-[100px]" /></div>
+          <div className="flex gap-[8px]"><LoadingSkeleton className="h-[40px] w-[75px]" /><LoadingSkeleton className="h-[40px] w-[75px]" /></div>
+        </div>)}
       </div>
     );
   }
@@ -1023,6 +1041,7 @@ export default function MobileSurveys({
     return (
       <div className="rounded-[12px] border border-[#F2CACA] bg-[#FFF6F6] px-[20px] py-[32px] text-center text-sm font-semibold text-[#B42318]">
         Unable to load mobile surveys.
+        {onRetry && <button type="button" onClick={onRetry} className="ml-[8px] underline">Retry</button>}
       </div>
     );
   }

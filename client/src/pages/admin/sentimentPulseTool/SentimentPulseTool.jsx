@@ -9,6 +9,9 @@ import {
   useScheduleSentimentPulseSurveyMutation,
   useUpdateSentimentPulseSurveyMutation,
 } from "../../../features/api/sentimentPulseSlice";
+import { useSelector } from "react-redux";
+import { useReactToPrint } from "react-to-print";
+import SummaryPrintReport from "../../../components/admin/SummaryPrintReport";
 import { ToolbarButton } from "../../../components/ToolbarControls";
 import ModalWithBody from "../../../components/admin/ModalWithBody";
 import MobileSurveys, {
@@ -32,10 +35,7 @@ import SentimentPulseFilters from "./SentimentPulseFilters";
 import SentimentTrends from "./SentimentTrends";
 import SentimentTrendsToolbar from "./SentimentTrendsToolbar";
 import SurveySummaryCards from "./SurveySummaryCards";
-import {
-  exportSentimentPulseCsv,
-  showSentimentPulsePdfExportNotice,
-} from "./exportUtils";
+import { buildSentimentPulsePrintReport } from "./sentimentPulsePrintHelpers";
 import { SENTIMENT_PULSE_TABS } from "./tabs";
 import { dateRangeError } from "./sentimentContract";
 import { getPhilippineDateInput } from "../../../utils/dateTimeHelpers";
@@ -72,11 +72,7 @@ const createSurveySubmissionSnapshot = (draft, editingSurvey) => {
   return freezeSnapshot(snapshot);
 };
 
-const SURVEY_REFRESH_OPTIONS = {
-  pollingInterval: 60000,
-  refetchOnMountOrArgChange: true,
-  refetchOnFocus: true,
-};
+const SURVEY_QUERY_OPTIONS = { refetchOnMountOrArgChange: true };
 
 export default function SentimentPulseTool() {
   const [activeTab, setActiveTab] = useUrlTab(
@@ -109,7 +105,7 @@ export default function SentimentPulseTool() {
   const trendFilters = { timeRange, regions: selectedRegions, startDate: customStartDate, endDate: customEndDate, surveyId: selectedSurveyId };
   const filterError = dateRangeError(trendFilters);
   const { currentData: trends, isFetching: isTrendsFetching, isError: isTrendsError, isUninitialized: isTrendsUninitialized, refetch: refetchTrends } =
-    useFetchSentimentPulseTrendsQuery(trendFilters, { ...SURVEY_REFRESH_OPTIONS, skip: Boolean(filterError) });
+    useFetchSentimentPulseTrendsQuery(trendFilters, { ...SURVEY_QUERY_OPTIONS, skip: Boolean(filterError) });
   // Regional reporting covers all surveys, independently of the Trends selector.
   const regionalFilters = { timeRange, regions: selectedRegions, startDate: customStartDate, endDate: customEndDate };
   const {
@@ -120,53 +116,22 @@ export default function SentimentPulseTool() {
     refetch: refetchRegionalAnalysis,
     isUninitialized: isRegionalAnalysisUninitialized,
   } = useFetchSentimentPulseRegionalAnalyticsQuery(regionalFilters,
-    { ...SURVEY_REFRESH_OPTIONS, skip: Boolean(filterError) || activeTab !== "regional-analysis" });
+    { ...SURVEY_QUERY_OPTIONS, skip: Boolean(filterError) || activeTab !== "regional-analysis" });
   const {
     data: surveysData = [],
     isLoading: isSurveysLoading,
+    isFetching: isSurveysFetching,
     isError: isSurveysError,
     refetch: refetchSurveys,
-  } = useFetchSentimentPulseSurveysQuery(undefined, SURVEY_REFRESH_OPTIONS);
+  } = useFetchSentimentPulseSurveysQuery(undefined, SURVEY_QUERY_OPTIONS);
   const {
     data: summary,
     isLoading: isSummaryLoading,
+    isFetching: isSummaryFetching,
     isError: isSummaryError,
     refetch: refetchSummary,
-  } = useFetchSentimentPulseSummaryQuery(undefined, SURVEY_REFRESH_OPTIONS);
+  } = useFetchSentimentPulseSummaryQuery(undefined, SURVEY_QUERY_OPTIONS);
 
-  useEffect(() => {
-    // Polling also catches publication/deletion when the response cutoff stays
-    // the same. Focus refresh catches up after a background tab was throttled.
-    const refresh = () => {
-      refetchSummary();
-      refetchSurveys();
-      if (!isRegionalAnalysisUninitialized) refetchRegionalAnalysis();
-    };
-    const boundary = Date.parse(summary?.nextReportingPeriod);
-    let timer;
-    const scheduleBoundary = () => {
-      if (!Number.isFinite(boundary)) return;
-      const remaining = boundary - Date.now();
-      if (remaining <= 0) {
-        refresh();
-      } else {
-        // Browser timers cannot hold an entire 31-day month in one timeout.
-        timer = window.setTimeout(scheduleBoundary, Math.min(remaining, 2147483647));
-      }
-    };
-    scheduleBoundary();
-    window.addEventListener("focus", refresh);
-    return () => {
-      window.clearTimeout(timer);
-      window.removeEventListener("focus", refresh);
-    };
-  }, [
-    summary?.nextReportingPeriod,
-    refetchRegionalAnalysis,
-    refetchSummary,
-    refetchSurveys,
-    isRegionalAnalysisUninitialized,
-  ]);
   const [createSentimentPulseSurvey, { isLoading: isCreatingSurvey }] =
     useCreateSentimentPulseSurveyMutation();
   const [updateSentimentPulseSurvey, { isLoading: isUpdatingSurvey }] =
@@ -188,7 +153,7 @@ export default function SentimentPulseTool() {
   const handleFeedbackSnapshot = useCallback((surveyId, snapshot) => {
     setSurveyFeedback((current) => ({ ...current, [surveyId]: snapshot }));
   }, []);
-  const mobileExportUnavailable = isSurveysLoading || isSurveysError || surveys.some((survey) => {
+  const mobilePrintUnavailable = isSurveysLoading || isSurveysFetching || isSurveysError || surveys.some((survey) => {
     const snapshot = surveyFeedback[survey.id];
     return (survey.status === "Ended" || snapshot) && (!snapshot?.data || snapshot.isError || snapshot.isFetching);
   });
@@ -198,8 +163,8 @@ export default function SentimentPulseTool() {
   );
   const hasDraftSurveys = draftSurveys.length > 0;
   const scheduleButtonLabel = "Publish Survey";
-  const scheduleButtonHelper = isSurveysLoading
-    ? "Loading surveys..."
+  const scheduleButtonHelper = isSurveysLoading || isSurveysFetching
+    ? ""
     : isSurveysError
       ? "Unable to load surveys. Try again before scheduling."
       : hasDraftSurveys
@@ -619,6 +584,45 @@ export default function SentimentPulseTool() {
     }
   };
 
+  const refreshResults = () => Promise.allSettled([
+    refetchSummary(), refetchSurveys(),
+    ...(!filterError && !isTrendsUninitialized ? [refetchTrends()] : []),
+    ...(!filterError && activeTab === "regional-analysis" && !isRegionalAnalysisUninitialized ? [refetchRegionalAnalysis()] : []),
+  ]);
+
+  const user = useSelector((state) => state.auth.user);
+  const [printReport, setPrintReport] = useState(null);
+  const [printError, setPrintError] = useState("");
+  const [isPrinting, setIsPrinting] = useState(false);
+  const printRef = useRef(null);
+  const printPending = useRef(false);
+  const printLock = useRef(false);
+  const print = useReactToPrint({
+    content: () => printRef.current,
+    documentTitle: `HealthPH+ - Sentiment Pulse - ${activeTab}`,
+    removeAfterPrint: false,
+    pageStyle: "@page { size: A4 portrait; margin: 12mm; } @media print { html, body { height: auto !important; overflow: visible !important; margin: 0 !important; } }",
+    onAfterPrint: () => { printLock.current = false; setIsPrinting(false); },
+    onPrintError: () => { printLock.current = false; setIsPrinting(false); setPrintError("Unable to open the print dialog. Please try again."); },
+  });
+  useEffect(() => {
+    if (printReport && printPending.current) { printPending.current = false; print(); }
+  }, [printReport, print]);
+  const printUnavailable = activeTab === "regional-analysis"
+    ? isRegionalAnalysisFetching || isRegionalAnalysisError || Boolean(filterError) || !regionalAnalysisData
+    : activeTab === "sentiment-trends"
+      ? !trends || isTrendsFetching || isTrendsError || Boolean(filterError)
+      : mobilePrintUnavailable;
+  const handlePrint = () => {
+    if (printUnavailable || printLock.current) return;
+    setPrintError("");
+    try {
+      const report = buildSentimentPulsePrintReport({ activeTab, timeRange, customStartDate, customEndDate,
+        selectedRegions, regionalAnalysis: regionalAnalysisData, showEmptyRegions, surveys, trends, surveyFeedback, user });
+      printLock.current = true; setIsPrinting(true); printPending.current = true; setPrintReport(report);
+    } catch (error) { setPrintError(error.message || "Unable to prepare this report."); }
+  };
+
   return (
     <div className="flex flex-col gap-[10px]">
       <div>
@@ -632,54 +636,23 @@ export default function SentimentPulseTool() {
               survey responses.
             </p>
           </div>
-          <div className="flex flex-wrap gap-[8px]">
-            <ToolbarButton
-              type="button"
-              onClick={() =>
-                exportSentimentPulseCsv({
-                  activeTab,
-                  timeRange,
-                  customStartDate,
-                  customEndDate,
-                  selectedRegions,
-                  regionalAnalysis: isRegionalAnalysisError ? undefined : regionalAnalysisData,
-                  regionalRequestState: isRegionalAnalysisError ? "Request failed" : undefined,
-                  showEmptyRegions,
-                  surveys,
-                  trends,
-                  surveyFeedback,
-                })
-              }
-              variant="brand"
-              className="sm:w-auto"
-              disabled={
-                (activeTab === "regional-analysis" && (isRegionalAnalysisFetching || isRegionalAnalysisError || Boolean(filterError) || !regionalAnalysisData)) ||
-                (activeTab === "sentiment-trends" && (!trends || isTrendsFetching || isTrendsError || Boolean(filterError))) ||
-                (activeTab === "mobile-surveys" && mobileExportUnavailable)
-              }
-            >
-              Export as CSV
-            </ToolbarButton>
-            <ToolbarButton
-              type="button"
-              onClick={showSentimentPulsePdfExportNotice}
-              variant="brand"
-              className="sm:w-auto"
-            >
-              Export as PDF
-            </ToolbarButton>
-          </div>
+          <ToolbarButton type="button" iconName="Printer" variant="primary" onClick={handlePrint} disabled={printUnavailable || isPrinting}>
+            {isPrinting ? "Preparing print..." : "Print"}
+          </ToolbarButton>
         </div>
       </div>
 
-      {activeTab !== "regional-analysis" && <SurveySummaryCards
+      {printError && <p role="alert" className="text-sm text-[#B42318]">{printError}</p>}
+      <div style={{ display: "none" }}><SummaryPrintReport ref={printRef} report={printReport} /></div>
+      <SurveySummaryCards
         summary={summary}
-        isLoading={isSummaryLoading}
+        onRetry={refreshResults}
+        isLoading={isSummaryLoading || isSummaryFetching}
         isError={isSummaryError}
         sentimentReport={filterError ? undefined : trends}
-        isSentimentLoading={!filterError && !trends && isTrendsFetching}
+        isSentimentLoading={!filterError && isTrendsFetching}
         isSentimentError={Boolean(filterError) || isTrendsError}
-      />}
+      />
 
       <div className="bg-white rounded-[12px] border border-[#E5E5E5] p-[12px]">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-[8px] bg-[#F5F5F5] rounded-[10px] p-[6px]">
@@ -716,12 +689,12 @@ export default function SentimentPulseTool() {
             surveys={surveys}
             surveyId={selectedSurveyId}
             onSurveyChange={setSelectedSurveyId}
-            onRefresh={refetchTrends}
+            onRefresh={refreshResults}
             isFetching={isTrendsFetching}
             isUninitialized={isTrendsUninitialized}
             filterError={filterError}
           />
-          <SentimentTrends report={trends} surveys={surveys} isLoading={!trends && isTrendsFetching} isFetching={isTrendsFetching} isError={isTrendsError} filterError={filterError} onRefresh={refetchTrends} />
+          <SentimentTrends report={trends} surveys={surveys} isLoading={isTrendsFetching} isFetching={isTrendsFetching} isError={isTrendsError} filterError={filterError} onRefresh={refreshResults} />
         </>
       )}
 
@@ -739,7 +712,7 @@ export default function SentimentPulseTool() {
             onCustomEndDateChange={setCustomEndDate}
             maxDate={getPhilippineDateInput()}
             trailingAction={
-              <ToolbarButton type="button" className="w-full justify-center sm:w-auto" onClick={() => refetchRegionalAnalysis()}
+              <ToolbarButton type="button" className="w-full justify-center sm:w-auto" onClick={refreshResults}
                 disabled={Boolean(filterError) || isRegionalAnalysisUninitialized || isRegionalAnalysisFetching}>
                 {isRegionalAnalysisFetching ? "Refreshing..." : "Refresh Results"}
               </ToolbarButton>
@@ -748,7 +721,7 @@ export default function SentimentPulseTool() {
           <RegionalAnalysis
             selectedRegions={selectedRegions}
             regionalAnalysis={isRegionalAnalysisError ? undefined : regionalAnalysisData}
-            isLoading={isRegionalAnalysisLoading || (!regionalAnalysisData && isRegionalAnalysisFetching)}
+            isLoading={isRegionalAnalysisLoading || isRegionalAnalysisFetching}
             isError={isRegionalAnalysisError}
             isFetching={isRegionalAnalysisFetching}
             filterError={filterError}
@@ -772,7 +745,7 @@ export default function SentimentPulseTool() {
                   type="button"
                   onClick={handleNewSurvey}
                   iconName="Plus"
-                  variant="brand"
+                  variant="primary"
                   className="sm:w-auto"
                 >
                   New Survey
@@ -780,9 +753,9 @@ export default function SentimentPulseTool() {
                 <ToolbarButton
                   type="button"
                   onClick={handleScheduleButtonClick}
-                  disabled={isSurveysLoading || isSurveysError}
+                  disabled={isSurveysLoading || isSurveysFetching || isSurveysError}
                   iconName="Megaphone"
-                  variant="brand"
+                  variant="primary"
                   className="sm:w-auto"
                 >
                   {scheduleButtonLabel}
@@ -800,9 +773,10 @@ export default function SentimentPulseTool() {
             )}
             <MobileSurveys
               surveys={surveys}
-              isLoading={isSurveysLoading}
+              isLoading={isSurveysLoading || isSurveysFetching}
               isError={isSurveysError}
               onEdit={handleEditSurvey}
+              onRetry={refetchSurveys}
               onFeedbackSnapshot={handleFeedbackSnapshot}
             />
           </div>
