@@ -163,7 +163,7 @@ async def register_mobile_user(payload: MobileRegistrationRequest):
 
     return JSONResponse(
         status_code=status.HTTP_201_CREATED,
-        content={"user": serialize_mobile_user(document)},
+        content=serialize_mobile_user(document),
     )
 
 

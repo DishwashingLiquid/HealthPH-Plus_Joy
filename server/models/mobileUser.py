@@ -1,12 +1,14 @@
 import re
 from datetime import datetime
 
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, Field, field_validator
 
 
 MOBILE_ROLE_ID = "user"
 MOBILE_ROLE_LABEL = "User"
 MOBILE_REGISTRATION_SOURCE = "mobile_registration"
+MOBILE_PASSWORD_MIN_LENGTH = 6
+MOBILE_PASSWORD_MAX_LENGTH = 72
 
 
 def normalize_mobile_email(value: str) -> str:
@@ -21,19 +23,24 @@ def normalize_mobile_email(value: str) -> str:
 
 
 def validate_mobile_password(value: str) -> str:
-    if not isinstance(value, str) or not 12 <= len(value) <= 128:
-        raise ValueError("Password must be between 12 and 128 characters")
+    # Match Flutter registration; ASCII keeps the limit within bcrypt's 72 bytes.
+    if not isinstance(value, str) or not MOBILE_PASSWORD_MIN_LENGTH <= len(value) <= MOBILE_PASSWORD_MAX_LENGTH:
+        raise ValueError("Password must be between 6 and 72 characters")
+    if not re.fullmatch(r"[A-Za-z0-9@!%()#]+", value):
+        raise ValueError("Only letters, numbers, and these symbols are allowed: @ ! % ( ) #")
     if not re.search(r"[a-z]", value) or not re.search(r"[A-Z]", value):
         raise ValueError("Password must include upper- and lower-case letters")
     if not re.search(r"\d", value):
         raise ValueError("Password must include a number")
+    if not re.search(r"[@!%()#]", value):
+        raise ValueError("Password must include a symbol: @ ! % ( ) #")
     return value
 
 
 class MobileRegistrationRequest(BaseModel):
     fullName: str
     email: str
-    password: str
+    password: str = Field(min_length=MOBILE_PASSWORD_MIN_LENGTH, max_length=MOBILE_PASSWORD_MAX_LENGTH)
     roleId: str
     roleLabel: str
     regionCode: str
