@@ -9,7 +9,7 @@ from fastapi import Depends, HTTPException
 from fastapi.responses import JSONResponse, StreamingResponse
 from typing_extensions import Annotated
 
-from config.database import analytics_entries_collection
+from config.database import analytics_entries_collection, mobile_notification_deliveries_collection, regional_alerts_collection
 from helpers.dateTimeHelpers import get_ph_datetime
 from helpers.processedSelfReportHelpers import (
     ProcessedSelfReportRepository, dashboard, ph_datetime, report_item,
@@ -89,7 +89,8 @@ async def fetch_dashboard_processed_reports(
     date_to: str | None = None,
 ):
     start, end = reporting_window(date_from, date_to)
-    result = dashboard(repository(), start, end, parse_regions(region))
+    result = dashboard(repository(), start, end, parse_regions(region),
+                       deliveries=mobile_notification_deliveries_collection, alerts=regional_alerts_collection)
 
     return JSONResponse(content=result)
 
@@ -100,7 +101,8 @@ async def fetch_dashboard_user_analytics(
     date_to: str | None = None,
 ):
     start, end = reporting_window(date_from, date_to)
-    result = dashboard(repository(), start, end, parse_regions(region))
+    result = dashboard(repository(), start, end, parse_regions(region),
+                       deliveries=mobile_notification_deliveries_collection, alerts=regional_alerts_collection)
 
     return JSONResponse(
         content={

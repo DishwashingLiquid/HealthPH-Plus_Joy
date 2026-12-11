@@ -35,7 +35,7 @@ const MetricCard = ({ label, metric }) => {
               }`}
             >
               {metric.trend === "up" ? "Up" : "Down"}{" "}
-              {formatMetricPercentage(metric.percentage)}%
+              {formatMetricPercentage(Math.abs(metric.percentage))}%
             </p>
           )}
           <p className="text-xs text-gray-500">
@@ -96,13 +96,14 @@ export default function UserAnalyticsTab({
   return (
     <div>
     <p className="mb-3 text-sm text-gray-500">Distinct identified submitters with processed reports in the reporting period: {userAnalytics.registeredReporterCount || 0} registered accounts and {userAnalytics.guestReporterCount || 0} guest sessions.</p>
+    <p className="mb-3 text-sm text-gray-500">Symptom alerts read counts the first recorded read per recipient in the last 30 days.</p>
     {userAnalytics.unidentifiedReporterReports > 0 && <p className="mb-3 text-sm text-amber-700">{userAnalytics.unidentifiedReporterReports} processed reports have no stored submitter identity. They contribute to report totals and are excluded from distinct submitter totals.</p>}
     <div className="grid grid-cols-1 gap-[10px] xl:grid-cols-3">
       <MetricCard
         label="Identified Submitters"
         metric={userAnalytics.totalUsers}
       />
-      <MetricCard label="Alert Open Rate" metric={userAnalytics.alertOpenRate} />
+      <MetricCard label="Symptom Alerts Read" metric={userAnalytics.symptomAlertsRead} />
       <MetricCard label="Processed Reports" metric={userAnalytics.symptomReports} />
     </div>
     </div>
@@ -116,7 +117,7 @@ UserAnalyticsTab.propTypes = {
     unidentifiedReporterReports: PropTypes.number,
     registeredReporterCount: PropTypes.number,
     guestReporterCount: PropTypes.number,
-    alertOpenRate: PropTypes.shape({
+    symptomAlertsRead: PropTypes.shape({
       current: PropTypes.number,
       fallbackReason: PropTypes.string,
       isAvailable: PropTypes.bool,

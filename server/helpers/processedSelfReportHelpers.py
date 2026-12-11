@@ -6,6 +6,7 @@ the mobile controller and snapshotted at ingestion, never joined at read time.
 from collections import Counter
 from datetime import timedelta
 from hashlib import sha256
+from pymongo.errors import PyMongoError
 
 from helpers.analyticsSymptomHelpers import get_entry_symptoms
 from helpers.dateTimeHelpers import parse_analytics_datetime
@@ -158,7 +159,38 @@ def metric(current, previous):
             "trend": "up" if difference >= 0 else "down"}
 
 
-def dashboard(repository, start, end, regions=None):
+def symptom_alert_reads(deliveries, alerts, previous_start, start, end, regions=None):
+    unavailable = {"current": None, "previous": None, "change": None,
+                   "percentage": None, "trend": None, "isAvailable": False,
+                   "fallbackReason": "Alert read data is unavailable."}
+    if deliveries is None or alerts is None:
+        return unavailable
+    try:
+        rows = list(deliveries.find({
+            "status": "Prepared", "readAt": {"$gte": previous_start, "$lte": end},
+        }, {"alertId": 1, "mobileUserId": 1, "readAt": 1}))
+        alert_ids = {row.get("alertId") for row in rows if row.get("alertId") is not None}
+        alert_query = {"_id": {"$in": list(alert_ids)}, "source": "automated_regional_summary", "status": "Published"}
+        if regions:
+            alert_query["region"] = {"$in": regions}
+        eligible = {alert["_id"] for alert in alerts.find(alert_query, {"_id": 1})}
+        current, previous = set(), set()
+        for row in rows:
+            read_at = ph_datetime(row.get("readAt"))
+            alert_id, user_id = row.get("alertId"), row.get("mobileUserId")
+            if alert_id not in eligible or not user_id or read_at is None:
+                continue
+            key = (alert_id, user_id)
+            if start <= read_at <= end:
+                current.add(key)
+            elif previous_start <= read_at < start:
+                previous.add(key)
+        return {**metric(len(current), len(previous)), "isAvailable": True}
+    except PyMongoError:
+        return unavailable
+
+
+def dashboard(repository, start, end, regions=None, *, deliveries=None, alerts=None):
     previous_start = start - (end - start + timedelta(microseconds=1))
     records = repository.records(start=previous_start, end=end, regions=regions)
     current = [record for record in records if record["occurred_at"] >= start]
@@ -173,6 +205,7 @@ def dashboard(repository, start, end, regions=None):
             "unidentifiedReporterReports": totals["unidentifiedReporterReports"],
             "registeredReporterCount": totals["registeredReporterCount"],
             "guestReporterCount": totals["guestReporterCount"],
+            "symptomAlertsRead": symptom_alert_reads(deliveries, alerts, previous_start, start, end, regions),
             "alertOpenRate": {"current": None, "previous": None, "change": None,
                               "percentage": None, "trend": None, "isAvailable": False,
                               "fallbackReason": "Alert reads are delivery events, not processed report results."},

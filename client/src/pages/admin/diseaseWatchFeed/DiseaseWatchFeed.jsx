@@ -57,7 +57,7 @@ const EMPTY_USER_ANALYTICS = {
     percentage: 0,
     trend: "up",
   },
-  alertOpenRate: {
+  symptomAlertsRead: {
     current: null,
     previous: null,
     change: null,
